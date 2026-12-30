@@ -1,0 +1,1375 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=green!45!black,urlcolor=blue!55!black]{hyperref}
+\hypersetup{
+  pdfauthor={James Kurz},
+  pdftitle={Volume-Free Quantum Pair-Marginal Compatibility on Bounded-Degree Graphs},
+  pdfsubject={Quantum marginal problem, quantum Lovasz local lemma, cluster expansion, non-commutative heaps},
+  pdfkeywords={quantum marginal problem, bounded-degree graphs, quantum local lemma, reduced heaps, cluster expansion, positive partial transpose}
+}
+
+\allowdisplaybreaks
+\emergencystretch=1.8em
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\cW}{\mathcal{W}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\ran}{\operatorname{ran}}
+\newcommand{\Swap}{\mathrm{Swap}}
+\newcommand{\sym}{\mathrm{sym}}
+\newcommand{\mix}{\mathrm{mix}}
+\newcommand{\NPT}{\mathrm{NPT}}
+\newcommand{\abs}{\mathrm{abs}}
+
+\title[Volume-Free Quantum Pair-Marginal Compatibility]{Volume-Free Quantum Pair-Marginal Compatibility on Bounded-Degree Graphs}
+
+\author{James Kurz}
+\address{Independent Researcher}
+\email{james.kurz@gmail.com}
+\thanks{ORCID: \href{https://orcid.org/0009-0005-1784-7675}{0009-0005-1784-7675}. Companion deterministic verification code and Lean~4.37.0 formalization files are released under the MIT License; this manuscript is licensed under CC BY 4.0.}
+
+\date{December 30, 2026}
+
+\subjclass[2020]{Primary 81P40, 82B10; Secondary 15B48, 47A63, 81P45}
+\keywords{Quantum marginal problem, bounded-degree graphs, quantum Lov\'asz local lemma, non-commutative heaps, cluster expansion, positive partial transpose}
+
+\begin{document}
+
+\begin{abstract}
+We study the one-sided quantum pair-marginal compatibility problem on a simple graph $\cG = (V, E)$ of maximum degree $\Delta$: given faithful single-site density matrices $\rho_v \ge \lambda I$ ($0 < \lambda \le 1/2$, local dimensions $d_v \le 1/\lambda$) and locally consistent pair states $0 \le \rho_{uv} \le (1 + \varepsilon)\rho_u \otimes \rho_v$ on every edge $uv \in E$, when does a global state realize all pairs simultaneously?
+
+We prove that a global state exists on any finite or countably infinite graph of maximum degree $\Delta \ge 2$ whenever
+\[
+\varepsilon \le \max\!\left\{
+  \frac{10^{-32}\lambda}{\Delta\min\{\sqrt{\Delta},\, d^{1/3}\}},\;
+  \frac{10^{-17}\lambda}{\Delta^2}
+\right\},
+\]
+where $d = \max_{uv \in E} \min(d_u, d_v) \le 1/\lambda$. This threshold is independent of $|V|$ and admits a dimension-free specialization, requiring no commutation, edge invertibility, or lower eigenvalue bound. Both proofs center on a formal non-commutative matching-heap inversion identity: the first analyzes a perturbed matching sum via convex separation and random degree splitting; the second builds a reduced-heap cluster expansion for the joint-kernel projection $G$, yielding a finite-volume quantum local lemma for relative marginals at $\Delta h/\lambda \le 1/8$ and an absolutely convergent cluster expansion of $\log\tau(G)$ at $h \le 10^{-14}\lambda/\Delta^2$.
+
+We pair these bounds with sharp obstructions, including a coherent rank-one construction establishing the uniform fixed-graph order $\Theta_{\cG}(\lambda)$ independent of $d$ on triangles, practical small-$d$ bounds giving $r_{\mix}(3,2) = 1/5$, a degree-independent Haar star bound, an exact separable-ray transition ($d \ge 3$), and the exact PPT threshold $\varepsilon_{\NPT}(d) = 1/(d-1)$ ($d \ge 2$).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{The one-sided pair-marginal problem}
+The quantum marginal problem asks whether a family of locally consistent reduced density matrices on subsets of a multipartite system arises from a single global quantum state. In full generality, deciding compatibility of two-body marginals is QMA-complete~\cite{Liu2006}, and exact characterization is accessible only in restricted symmetric, spectral, or low-dimensional regimes~\cite{Klyachko2006,Hall2007,JohnsonViola2013,Allerstorfer2023}. A natural quantitative question is how close a locally consistent family of pair states must lie to the uncorrelated product state before compatibility is guaranteed automatically.
+
+Let $\cG = (V, E)$ be a simple graph of maximum degree $\Delta$. To each vertex $v \in V$ attach a finite-dimensional Hilbert space $\cH_v$ of dimension $d_v \ge 1$ and a faithful trace-one density matrix $\rho_v \in \cB(\cH_v)$ satisfying the spectral floor
+\begin{equation}\label{eq:floor}
+\rho_v \ge \lambda I_v \qquad (\forall v \in V).
+\end{equation}
+Isolated vertices and one-dimensional sites ($d_v = 1$) can be deleted and restored independently as tensor factors without affecting compatibility, so we assume $d_v \ge 2$ on all nontrivial components; trace normalization then forces $0 < \lambda \le 1/2$ and $d_v \le 1/\lambda$. On every edge $e = uv \in E$, prescribe a two-site density matrix $\rho_e = \rho_{uv} \in \cB(\cH_u \otimes \cH_v)$ whose single-site reductions equal $\rho_u$ and $\rho_v$, subject to the one-sided Loewner upper bound
+\begin{equation}\label{eq:onesided-cap}
+0 \le \rho_{uv} \le (1 + \varepsilon)\, \rho_u \otimes \rho_v \qquad (\forall uv \in E).
+\end{equation}
+Notice that~\eqref{eq:onesided-cap} imposes no lower bound on the eigenvalues of $\rho_{uv}$: pair states may be singular, have non-commuting kernels on overlapping edges, and carry arbitrary quantum coherence.
+
+To state sharp comparisons without quantifier ambiguity, define the compatibility radius as the supremum of excesses $\varepsilon \ge 0$ guaranteeing a global extension for \emph{every} admissible family obeying~\eqref{eq:floor}--\eqref{eq:onesided-cap}:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+\item $r_{\cG}(\lambda)$: arbitrary finite local dimensions $d_v \ge 2$ compatible with~\eqref{eq:floor};
+\item $r(\cG, \le d, \lambda)$: local dimensions satisfying $2 \le d_v \le d$ on every vertex;
+\item $r(\cG, d, \lambda)$: uniform local dimension $d_v = d \ge 2$ on every vertex (with $0 < \lambda \le 1/d$);
+\item $r_{\mix}(N, d)$: complete graph $K_N$ with maximally mixed singles $\rho_v = I_d/d$ ($\lambda = 1/d$).
+\end{itemize}
+If $\Delta \le 1$, the edges of $\cG$ are disjoint and the tensor product of the prescribed pair states extends any data, so $r_{\cG}(\lambda) = +\infty$ (in particular $r_{K_2}(\lambda) = +\infty$). If the spectral floor $\lambda$ is omitted altogether, no positive excess works even for three qubits: a separable rank-deficient family forces $r = 0$ whenever $\cG$ contains a triangle of sites of dimension at least two (Section~\ref{sec:upper-bounds}). The floor $\lambda > 0$ is therefore indispensable, and the central problem is how the guaranteed radius depends on the graph size $|V|$, the maximum degree $\Delta$, the local dimension $d$, and the floor $\lambda$.
+
+Throughout the paper we maintain a strict notational separation between the interaction graph $\cG = (V, E)$ and the joint-kernel orthogonal projection $G$ onto $\bigcap_{e \in E} \ker P_e$.
+
+\subsection{Main theorems}
+
+Our first theorem establishes a compatibility threshold independent of the system volume $|V|$ and admits a completely dimension-free specialization, extending to infinite bounded-degree lattices such as $\Z^D$ ($\Delta = 2D$).
+
+\begin{theorem}[Volume-Free and Dimension-Free Bounded-Degree Compatibility]\label{thm:main}
+Let $\cG = (V, E)$ be a finite or countably infinite simple graph of maximum degree $\Delta \ge 2$. Prescribe faithful trace-one single-site densities $\rho_v \ge \lambda I_v$ ($0 < \lambda \le 1/2$, $2 \le d_v \le 1/\lambda$) and locally consistent pair states $\rho_{uv}$ obeying~\eqref{eq:onesided-cap} for every edge $uv \in E$. Let $d = \max_{uv \in E} \min(d_u, d_v) \le 1/\lambda$. Then there exists a global state on $\cG$ (a state on the quasi-local $C^*$-algebra when $V$ is infinite) whose reduced density matrix on every edge $uv \in E$ equals $\rho_{uv}$ whenever
+\begin{equation}\label{eq:thm-main-bound}
+\varepsilon \le \max\!\left\{
+  \frac{10^{-32}\lambda}{\Delta \min\{\sqrt{\Delta},\, d^{1/3}\}},\;
+  \frac{10^{-17}\lambda}{\Delta^2}
+\right\}.
+\end{equation}
+In particular, with no reference to local dimensions, a global state exists whenever
+\begin{equation}\label{eq:thm-main-dimfree}
+\varepsilon \le \max\!\left\{
+  10^{-32}\lambda \max\{\Delta^{-3/2},\, \lambda^{1/3}\Delta^{-1}\},\;
+  10^{-17}\lambda\Delta^{-2}
+\right\}.
+\end{equation}
+No commutation, edge invertibility, or lower bound on edge eigenvalues is assumed.
+\end{theorem}
+
+\begin{remark}[Scaling versus practical constants]\label{rem:practical-crossover}
+Theorem~\ref{thm:main} concerns the joint scaling in $|V|$, $\Delta$, $\lambda$, and $d$. For any realistic finite local dimension $d$, the elementary Vizing matching bound $\varepsilon \le \lambda / ((\Delta+1)(d-\lambda))$ in Theorem~\ref{thm:sharp}(b) is numerically far stronger. Comparing the two sufficient conditions directly, the $10^{-17}\lambda/\Delta^2$ branch improves on the elementary bound only when $d > \lambda + 10^{17}\Delta^2/(\Delta+1)$, and the $10^{-32}$ branch improves on the $10^{-17}\lambda/\Delta^2$ branch only when $\Delta > 10^{30}$ (or $\Delta > 10^{15} d^{1/3}$). For $d \asymp 1/\lambda$, the matching guarantee scales as $\lambda^2/\Delta$. Our dimension-free bound~\eqref{eq:thm-main-dimfree} is linear in $\lambda$ at fixed $\Delta$ and includes $10^{-32}\lambda^{4/3}/\Delta$.
+\end{remark}
+
+Both proofs of Theorem~\ref{thm:main} are driven by local control of non-commuting forbidden projections under the weighted slice maps $E_S$ and product expectation $\tau = E_\emptyset$ introduced in Section~\ref{sec:prelim}. Isolating the projection problem yields a stand-alone quantum local lemma for relative marginals and an absolute cluster expansion in finite volume.
+
+\begin{theorem}[Quantum Local Lemma for Relative Marginals and Cluster Expansion]\label{thm:qll}
+Let $\cG = (V, E)$ be a \emph{finite} simple graph of maximum degree $\Delta \ge 1$ with faithful single-site densities $\rho_v \ge \lambda I_v$ ($0 < \lambda \le 1/2$), product state $\rho_V^0 = \bigotimes_{v \in V} \rho_v$, and weighted slice maps $E_S$ ($\tau = E_\emptyset$). For each edge $e = uv \in E$, let $P_e$ be an orthogonal projection on $\cH_e$ satisfying $E_u(P_e) \le h I_u$ and $E_v(P_e) \le h I_v$, and let $G$ be the orthogonal projection onto $\bigcap_{e \in E} \ker P_e$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \emph{Finite-volume local lemma.} If $\Delta h / \lambda \le 1/8$, then
+\begin{equation}\label{eq:thm-qll-a}
+\tau(G) \ge (1 - 2\Delta h)^{|V|}
+\qquad\text{and}\qquad
+\left\|\frac{E_e(G)}{\tau(G)} - (I - P_e)\right\| \le 40\Delta h
+\qquad (\forall e \in E).
+\end{equation}
+\item \emph{Absolute cluster expansion.} If $h \le 10^{-14}\lambda / \Delta^2$, then $\tau(G) \ge 2^{-|V|}$, $\log \tau(G)$ admits an absolutely convergent connected cluster expansion in the support activities of Section~\ref{sec:cluster}, and
+\begin{equation}\label{eq:thm-qll-b}
+\left\|\frac{E_e(G)}{\tau(G)} - (I - P_e)\right\| \le 1.2 \cdot 10^6 \Delta h
+\qquad (\forall e \in E).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+In the range of part~(b), part~(a) already gives the stronger bounds $\tau(G) \ge (1 - 2\Delta h)^{|V|}$ and $40\Delta h$. The new content of~(b) is the absolutely convergent expansion of $\log\tau(G)$; the weaker marginal constant is recorded because the same estimate, with $K_e \ne 0$, starts the fixed-point argument of Section~\ref{sec:cluster}.
+
+\begin{remark}[Finite-volume restriction and relative marginals]\label{rem:finite-volume}
+The finite-volume hypothesis in Theorem~\ref{thm:qll} is essential. On infinitely many disjoint edges with uniform dimension $d \ge 10^{14}$ and one rank-one Bell projection per edge ($\lambda = 1/d$, $h = 1/d^2$, $\Delta = 1$), the finite-volume expectations equal $(1 - d^{-2})^m \to 0$, so in the product-trace representation the decreasing kernel projections have trace-zero limit: neither a global quotient by $\tau(G)$ nor a finite absolute sum for $\log\tau(G)$ exists in infinite volume (a free-energy density per site would be a separate statement). Note also that $E_e(G)/\tau(G)$ is the \emph{relative} marginal of the physical state $(\rho_V^0)^{1/2} G (\rho_V^0)^{1/2} / \tau(G)$; for non-tracial singles $\rho_v$, this physical state need not be supported in $\ran G$ without the whitening congruence.
+\end{remark}
+
+\begin{remark}[Why a spectral gap alone does not localize marginals]\label{rem:gap-insufficient}
+For $H = \sum_{e \in E} P_e$, Lemma~\ref{lem:overlap} yields $\|P_e P_f\| \le h/\lambda$ for incident edges, and $2\Re\langle P_e x, P_f x\rangle \ge -\|P_e P_f\|(\|P_e x\|^2 + \|P_f x\|^2)$ together with positivity of disjoint anticommutators gives the volume-free spectral gap $H^2 \ge (1 - 2(\Delta - 1)h/\lambda)H$. Yet a spectral gap alone does not localize $E_e(G)/\tau(G)$. Consider the classical Ising chain with uniform product trace and edge projections onto unequal neighbors: $H$ is commuting and gapped, and its ground space is spanned by ``all up'' and ``all down.'' Forbidding ``down'' at a single distant site (tensored with the identity on a neighbor and combined with that edge's diagonal exclusion if strictly two-local edge projections are desired) preserves commutation and the spectral gap, yet jumps the normalized marginal at a remote edge $e$ from an even mixture to ``all up.'' Combes--Thomas bounds control one-particle resolvents rather than the normalized trace on a degenerate many-body ground space. Some small-slice input beyond a gap is therefore needed.
+\end{remark}
+
+Our third theorem calibrates Theorem~\ref{thm:main} against sharp upper bounds, usable finite-dimension lower bounds, and exact transitions.
+
+\begin{theorem}[Sharp Upper Bounds, Practical Bounds, and Exact Transitions]\label{thm:sharp}
+Let $\cG = (V, E)$ be a finite simple graph and let $0 < \lambda \le 1/2$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \emph{Coherent rank-one upper bound and uniform fixed-$d$ order.} If $\cG$ contains a triangle, then for every equal local dimension $d \ge 2$ and $0 < \lambda \le 1/d$,
+\begin{equation}\label{eq:thm-sharp-coherent}
+r(\cG, d, \lambda) \le
+\begin{cases}
+\dfrac{\lambda}{1 - (d - 1)\lambda}, & (2d - 3)\lambda < 1,\\[8pt]
+\dfrac{1}{d - 1}, & \text{otherwise}.
+\end{cases}
+\end{equation}
+In particular, $r(\cG, d, \lambda) \le 3\lambda$ uniformly over all $d \ge 2$ and $0 < \lambda \le 1/d$, establishing the exact fixed-graph order $r(\cG, d, \lambda) = \Theta_{\cG}(\lambda)$ with constants independent of $d$. In free dimension on a triangle, $r_{\cG}(\lambda) \le \lambda/(1 - \lambda)$. On every graph with maximum degree $\Delta \ge 2$, $r(\cG, d, \lambda) \le 1/(d - 1)$ and $r_{\cG}(\lambda) \le 1/(\lfloor 1/\lambda\rfloor - 1) \le 3\lambda$. On $K_N$ for $N \ge 3$, $r(K_N, d, \lambda) \le 1/((N - 1)p_d)$ where $p_d = 2\lfloor d/2\rfloor / d$, and $r_{K_N}(\lambda) \le 1/(N - 1)$.
+
+\item \emph{Elementary matching bound, dimension-aware triple bound, exact three-qubit radius, and star bound.}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \emph{Vizing matching bound:} If $\max_{uv \in E}\min(d_u, d_v) \le d$, then a global extension exists whenever $\varepsilon \le \lambda / ((\Delta + 1)(d - \lambda))$ (replacing $\Delta + 1$ by $K = 2\lceil N/2\rceil - 1$ on $K_N$). In particular, $\varepsilon \le \lambda^2 / ((\Delta + 1)(1 - \lambda^2))$ suffices without reference to $d$, and the worst-case radius $r_\Delta(\lambda)$ over graphs of maximum degree $\Delta \ge 2$ has exact order $\Theta_\lambda(1/\Delta)$ at fixed $\lambda$.
+\item \emph{Triple bound and exact three-qubit radius:} For $N \ge 3$, set $f_N = (3\lfloor N/3\rfloor + \one_{N \equiv 2 \bmod 3})/\binom{N}{2}$. Then
+\begin{equation}\label{eq:thm-triple}
+r(K_N, \le d, \lambda) \ge \frac{f_N \lambda}{d + 2 - 3\lambda},
+\end{equation}
+which strictly beats the uniform matching bound for every $N \ge 3$ and $d \ge 4$. For uniform singles this yields $r_{\mix}(N, d) \ge f_N / (d^2 + 2d - 3)$, and for three uniform qubits it is exact:
+\begin{equation}\label{eq:exact-three-qubit}
+r_{\mix}(3, 2) = \frac{1}{5}.
+\end{equation}
+\item \emph{Haar star bound:} On the star graph $S_\Delta$ with fixed center dimension $d_0$, a global extension exists whenever $\varepsilon \le \lambda / (d_0 - \lambda)$, independent of $\Delta$; hence
+\begin{equation}\label{eq:star-bound}
+r_{S_\Delta}(\lambda) \ge \frac{\lambda^2}{1 - \lambda^2},
+\end{equation}
+ruling out a universal $O(\lambda/\Delta)$ upper bound on stars at fixed $\lambda$. (As noted in Section~\ref{sec:star-proof}, the Haar construction correlates leaves with one another and therefore cannot be embedded when leaves are adjacent.)
+\end{itemize}
+
+\item \emph{Exact separable-ray transition and exact PPT threshold.}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item For every $d \ge 3$, mix the uniform two-edge obstruction of Section~\ref{sec:upper-bounds} with the maximally mixed pair state $I/d^2$ at weight $s \in [0, 1]$, keeping $BC$ product, and write $a = (1 - s)/d^2$ and $b = s/(d^2 - d + 1)$. A global state exists \emph{if and only if}
+\begin{equation}\label{eq:sep-transition}
+b \le 4d(d - 1)a, \qquad\text{equivalently}\qquad
+s \le s_*(d) = \frac{4d(d - 1)(d^2 - d + 1)}{d^2 + 4d(d - 1)(d^2 - d + 1)}.
+\end{equation}
+Every $s_*(d) < s < 1$ yields full-rank separable counterexamples.
+\item For every integer $d \ge 2$, every bipartite state $\rho_{AB}$ with uniform singles $I_d/d$ obeying $0 \le \rho_{AB} \le (1 + \varepsilon) I/d^2$ has positive partial transpose (PPT) whenever $\varepsilon \le 1/(d - 1)$. Conversely, for \emph{every} integer $d \ge 2$ and every $\varepsilon \in (1/(d - 1), (d + 1)/(d - 1)]$, the Werner state $Y / d^2$, where $Y = (1 + \varepsilon)I - \frac{2d\varepsilon}{d + 1} P_{\sym}$, has uniform singles $I_d/d$, satisfies $0 \le Y \le (1 + \varepsilon)I$, and violates PPT with $\langle\phi|Y^\Gamma|\phi\rangle = 1 - (d - 1)\varepsilon < 0$. Thus the exact NPT threshold is $\varepsilon_{\NPT}(d) = 1/(d - 1)$ for all $d \ge 2$.
+\end{itemize}
+\end{enumerate}
+\end{theorem}
+
+Combining Theorems~\ref{thm:main} and~\ref{thm:sharp}(a) yields that for every graph $\cG$ with $2 \le \Delta < \infty$ (finite or infinite), the compatibility radius satisfies $c_\Delta \lambda \le r_{\cG}(\lambda) \le 3\lambda$, determining the exact order in $\lambda$ uniformly in volume. On $K_N$ ($N \ge 3$), the remaining asymptotic gap in the joint $(N, \lambda)$ problem lies between $\lambda \max\{N^{-3/2}, \lambda^{1/3}/N\}$ and $\min\{\lambda, 1/N\}$ up to absolute constants.
+
+\subsection{Relation to prior work}
+
+Our results connect three lines of research in mathematical physics and quantum information theory.
+
+First, on the quantum marginal problem, Carlen, Lebowitz, and Lieb~\cite{CarlenLebowitzLieb2013} established positive-definite stability around product states and constructed separable counterexamples for overlapping pairs, with dimension-dependent constants. Hall~\cite{Hall2007} formulated semidefinite duality and explicit compatibility witnesses, while Johnson and Viola~\cite{JohnsonViola2013} analyzed symmetric Werner and isotropic joining problems. Uzc\'ategui Contreras and Goyeneche~\cite{UzcateguiGoyeneche2022} studied linear marginal reconstruction and compatibility after depolarization, and Allerstorfer et al.~\cite[Theorem~4.15]{Allerstorfer2023} characterized the symmetric qubit Brauer region closely linked to the $1/5$ bound in~\eqref{eq:exact-three-qubit}. Related structural works include Markov completions on chordal graphs~\cite{LauritzenZwiernik2026}, two-dimensional entropy-based marginals~\cite{Kim2020}, and separability tests for symmetric extensions~\cite{ChenJiYuZeng2015}. None of these works gives a volume-free and dimension-free sufficient condition under the one-sided cap~\eqref{eq:onesided-cap}.
+
+Second, on the quantum Lov\'asz local lemma, Ambainis, Kempe, and Sattath~\cite{AmbainisKempeSattath2010} proved existence of a common kernel vector for local projections under a dimension-free Lov\'asz-type relative-dimension criterion, Shearer-type strengthenings were proved by Sattath, Morampudi, Laumann, and Moessner~\cite{SattathMorampudiLaumannMoessner2016} and by He, Li, Sun, and Zhang~\cite{HeLiSunZhang2019}, and Gily\'en and Sattath~\cite{GilyenSattath2017} gave constructive noncommuting preparation algorithms under a uniform subsystem gap or commuting hypotheses. Those results certify $\bigcap \ker P_e \ne \{0\}$ (and state preparation inside it), but do not control the exact pair marginals of a global state or localize the relative marginals $E_e(G)/\tau(G)$.
+
+Third, Mann and Waite~\cite{MannWaite2025} recently introduced cluster expansions for the dimension of $\bigcap \ker P_v$ (see their Theorems~4 and~5, which distinguish a global stability condition from a spectral-gap affine approximation). Because ordinary inclusion-exclusion fails for non-commuting projections, they invoke a global stability condition or a spectral gap. Our reduced-heap expansion (Theorem~\ref{thm:heap-identity} and Section~\ref{sec:cluster}) replaces ordinary inclusion-exclusion under purely local slice bounds $h \le 10^{-14}\lambda/\Delta^2$, yielding absolute cluster convergence of $\log\tau(G)$ in finite volume (Theorem~\ref{thm:qll}(b)), while the matching-sum inverse of Section~\ref{sec:ordinary-qll} already yields relative marginal control at $\Delta h/\lambda \le 1/8$ (Theorem~\ref{thm:qll}(a)). In the uniform equal-dimension case with nonzero projections, $h \ge 1/d^2$ forces $d \ge 10^{14}\Delta^2$, so our sufficient condition is much stronger than the usual local lemma regime. Algebraically, Theorem~\ref{thm:heap-identity} connects directly to the theory of Cartier--Foata heaps~\cite[Section~4]{Krattenthaler2006} and the scalar Heilmann--Lieb matching-polynomial recursion~\cite{HeilmannLieb1972}.
+
+\subsection{Organization of the paper}
+
+Section~\ref{sec:prelim} develops the weighted slice calculus, proves the incident-edge overlap estimate, and establishes the unifying non-commutative matching-heap inversion identity (Theorem~\ref{thm:heap-identity}). Section~\ref{sec:ordinary-qll} proves the ordinary-edge star bound and deduces the finite-volume local lemma Theorem~\ref{thm:qll}(a). Section~\ref{sec:matching-proof} extends the matching-sum inverse to allow one specially perturbed matching, establishes the entangled-pair transfer and local marginal formulas, repairs the data by convex separation, and applies sharpened random degree splitting to prove the $10^{-32}\lambda/(\Delta\min\{\sqrt{\Delta}, d^{1/3}\})$ branch of Theorem~\ref{thm:main}. Section~\ref{sec:cluster} develops the reduced-heap cluster expansion, proves operator-norm convergence and absolute cluster convergence of $\log\tau(G)$ (Theorem~\ref{thm:qll}(b)), completes the $10^{-17}\lambda/\Delta^2$ branch of Theorem~\ref{thm:main}, and passes to infinite bounded-degree graphs by weak* compactness. Section~\ref{sec:proofs-sharp} proves every part of Theorem~\ref{thm:sharp}. Section~\ref{sec:verification} summarizes the Lean~4.37.0 companion library, the deterministic Python~3 verification suite, open problems, and authorship disclosures.
+
+\section{Weighted Slices, Overlaps, and Non-Commutative Heap Inversion}\label{sec:prelim}
+
+Throughout the paper, $\|\cdot\|$ denotes the operator (spectral) norm on finite-dimensional Hilbert spaces, and $\Tr_a$ denotes the \emph{unnormalized} partial trace over $\cH_a$. Identities on untouched tensor factors are suppressed whenever the support is clear from context.
+
+\subsection{Weighted slice maps and whitening}
+
+Let $\cG = (V, E)$ be a finite simple graph with faithful trace-one densities $\rho_v \ge \lambda I_v$ ($0 < \lambda \le 1/2$, $d_v \le 1/\lambda$). For any subset $S \subseteq V$, put $\rho_S^0 = \bigotimes_{v \in S} \rho_v$, and define the \emph{weighted slice map} $E_S \colon \cB(\cH_V) \to \cB(\cH_S)$ retaining $S$ by
+\begin{equation}\label{eq:weighted-slice}
+E_S(X) := \Tr_{V \setminus S}\!\Bigl[\bigl(I_S \otimes (\rho_{V \setminus S}^0)^{1/2}\bigr)\, X\, \bigl(I_S \otimes (\rho_{V \setminus S}^0)^{1/2}\bigr)\Bigr]
+= \Tr_{V \setminus S}\!\bigl[(I_S \otimes \rho_{V \setminus S}^0)\, X\bigr].
+\end{equation}
+Write $\tau := E_\emptyset$ for the product expectation $\tau(X) = \Tr(\rho_V^0 X)$, and write $\Phi_a := E_{V \setminus \{a\}}$ when \emph{discarding} a single site $a$ (retaining $V \setminus \{a\}$).
+
+\begin{lemma}[Weighted slice calculus]\label{lem:slice-calculus}
+The maps $E_S$ enjoy the following properties:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em,itemsep=2pt]
+\item Each $E_S$ is unital, completely positive, Hermitian-preserving, and a spectral-norm contraction ($\|E_S(X)\| \le \|X\|$).
+\item \emph{Bimodule property:} For $A, B \in \cB(\cH_S)$ and $X \in \cB(\cH_V)$, $E_S((A \otimes I_{V \setminus S}) X (B \otimes I_{V \setminus S})) = A E_S(X) B$.
+\item \emph{Tower and commutation:} $E_S E_T = E_T E_S = E_{S \cap T}$ for all $S, T \subseteq V$.
+\item \emph{Completely positive Cauchy--Schwarz:} $\|E_S(A^* B)\|^2 \le \|E_S(A^* A)\|\, \|E_S(B^* B)\|$.
+\item \emph{Whitening equivalence:} Set $Y_e := (\rho_e^0)^{-1/2} \rho_e (\rho_e^0)^{-1/2}$ for each $e = uv \in E$. Then $0 \le Y_e \le (1 + \varepsilon) I_e$ and $E_u(Y_e) = I_u$, $E_v(Y_e) = I_v$. Conversely, if $X \in \cB(\cH_V)$ satisfies $X \ge 0$ and $E_e(X) = Y_e$ for all $e \in E$ (and $\tau(X) = 1$), then $\rho := (\rho_V^0)^{1/2} X (\rho_V^0)^{1/2}$ is a density matrix on $\cH_V$ whose reduction on every edge $e \in E$ equals $\rho_e$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Diagonalizing $\rho_{V \setminus S}^0 = \sum_\alpha \mu_\alpha |f_\alpha\rangle\langle f_\alpha|$ gives the Kraus representation $E_S(X) = \sum_\alpha (I_S \otimes \sqrt{\mu_\alpha}\langle f_\alpha|) X (I_S \otimes \sqrt{\mu_\alpha}|f_\alpha\rangle)$, which immediately implies~(i)--(iii). Applying $\mathrm{id}_2 \otimes E_S$ to the positive block matrix $\binom{A^*}{B^*}(A \; B)$ gives $\begin{psmallmatrix} E_S(A^* A) & E_S(A^* B) \\ E_S(B^* A) & E_S(B^* B) \end{psmallmatrix} \ge 0$, whence~(iv). For~(v), cyclic invariance of the partial trace on discarded legs yields
+\[
+\Tr_{V \setminus e}\bigl[(\rho_V^0)^{1/2} X (\rho_V^0)^{1/2}\bigr]
+= (\rho_e^0)^{1/2} E_e(X) (\rho_e^0)^{1/2}.
+\]
+Checking $E_u(Y_{uv}) = \rho_u^{-1/2} \Tr_v(\rho_{uv}) \rho_u^{-1/2} = I_u$ completes the proof.
+\end{proof}
+
+\subsection{The incident-edge overlap lemma}
+
+The next estimate bounds the norm of the product of positive square roots supported on two edges sharing a single vertex, with no blowup from non-uniform single-site spectra.
+
+\begin{lemma}[Overlap estimate]\label{lem:overlap}
+Let $f = ab$ and $g = ac$ be distinct edges sharing the single vertex $a$. Suppose $M_f \ge 0$ on $\cH_f$ and $M_g \ge 0$ on $\cH_g$ satisfy $\Phi_a(M_f) \le h_f I_b$ and $\Phi_a(M_g) \le h_g I_c$ (with respect to $\rho_a \ge \lambda_a I_a$). Then
+\begin{equation}\label{eq:overlap}
+\|\Tr_a M_f\| \le h_f / \lambda_a, \qquad
+\|M_f^{1/2} M_g^{1/2}\| \le \sqrt{\|\Tr_a M_f\|\, \|\Tr_a M_g\|}
+\le \frac{\sqrt{h_f h_g}}{\lambda_a},
+\end{equation}
+and the same bound holds with arbitrary spectator Hilbert spaces tensored in.
+\end{lemma}
+
+\begin{proof}
+For any $|\phi\rangle \in \cH_b$, the operator $K_\phi := \langle\phi|_b M_f |\phi\rangle_b \in \cB(\cH_a)$ is positive semidefinite. Since $\rho_a \ge \lambda_a I_a$,
+\[
+\langle\phi|\Phi_a(M_f)|\phi\rangle
+= \Tr_a(K_\phi^{1/2} \rho_a K_\phi^{1/2})
+\ge \lambda_a \Tr_a(K_\phi)
+= \lambda_a \langle\phi|(\Tr_a M_f)|\phi\rangle,
+\]
+so $\lambda_a \Tr_a M_f \le \Phi_a(M_f) \le h_f I_b$, giving the first bound in~\eqref{eq:overlap}. Now expand $M_f^{1/2}$ and $M_g^{1/2}$ in an orthonormal basis $\{|i\rangle\}$ of $\cH_a$ as block families $B_{i\ell}$ (acting on $\cH_b$) and $C_{\ell j}$ (acting on $\cH_c$). Because $B_{i\ell}$ and $C_{\ell j}$ act on disjoint sites $b, c$, they commute. For vectors $x = \sum_j |j\rangle_a \otimes x_j$ and $y = \sum_i |i\rangle_a \otimes y_i$ on $\cH_a \otimes \cH_b \otimes \cH_c \otimes \cH_{\mathrm{spec}}$,
+\[
+\langle y, M_f^{1/2} M_g^{1/2} x\rangle
+= \sum_{i,\ell,j} \langle y_i, B_{i\ell} C_{\ell j} x_j\rangle
+= \sum_{i,\ell,j} \langle C_{\ell j}^* y_i,\, B_{i\ell} x_j\rangle.
+\]
+By Cauchy--Schwarz over $(i, \ell, j)$, the square of the right-hand side is at most
+\begin{align*}
+\left(\sum_{i,\ell,j} \|C_{\ell j}^* y_i\|^2\right)
+\left(\sum_{i,\ell,j} \|B_{i\ell} x_j\|^2\right)
+&= \left(\sum_i \langle y_i, (\Tr_a M_g) y_i\rangle\right)
+   \left(\sum_j \langle x_j, (\Tr_a M_f) x_j\rangle\right) \\
+&\le \|\Tr_a M_g\|\,\|\Tr_a M_f\|\,\|y\|^2\|x\|^2.
+\end{align*}
+Taking the supremum over unit vectors proves~\eqref{eq:overlap}.
+\end{proof}
+
+\begin{remark}\label{rem:no-swap}
+The commutation of $B_{i\ell}$ and $C_{\ell j}$ is essential in Lemma~\ref{lem:overlap}: inserting an arbitrary non-commuting contraction acting jointly on $\cH_b \otimes \cH_c$ (such as $\Swap_{bc}$) between $M_f^{1/2}$ and $M_g^{1/2}$ can amplify the norm by a factor of $d$. Both proofs in Sections~\ref{sec:matching-proof} and~\ref{sec:cluster} carefully preserve site disjointness across every application of Lemma~\ref{lem:overlap}.
+\end{remark}
+
+\subsection{Heaps and the unifying non-commutative inversion identity}
+
+Let $\cG = (V, E)$ be a finite simple graph. Two edges $e, f \in E$ are \emph{independent} if $e \cap f = \emptyset$, and \emph{dependent} (or \emph{incident}) if $e \cap f \ne \emptyset$ (in particular an edge is dependent on itself). A \emph{heap} (or trace in the Cartier--Foata monoid over $E$) is an equivalence class of finite words in the alphabet $E$ modulo swapping adjacent independent letters. Equivalently, a heap $w$ is specified by the transitive closure of the left-to-right order among occurrences of dependent letters, or equivalently by recording for each vertex $v \in V$ the ordered list of edge occurrences incident to $v$, matching the $j$-th occurrence of each edge $e = uv$ at its two endpoints $u$ and $v$. The \emph{length} $|w|$ is the number of occurrences. A heap $w$ is \emph{reduced} if no representative word contains two equal adjacent letters (equivalently, between any two occurrences of the same edge $e$ there lies an occurrence of some other edge incident to $e$). A heap $w$ \emph{begins with} $e \in E$ if it has a representative starting with $e$; equivalently, $e$ is a minimal occurrence in the occurrence poset. Minimal occurrences of any heap form a matching in $\cG$.
+
+For any collection of operators $\{D_f\}_{f \in E}$ such that $D_f$ acts on $\cH_f$ (so $D_f$ and $D_g$ commute whenever $f \cap g = \emptyset$), the product $D_w := D_{e_1} D_{e_2} \cdots D_{e_k}$ depends only on the heap class $w = [e_1 \cdots e_k]$ (with $D_\emptyset = I$).
+
+\begin{theorem}[Non-Commutative Matching-Heap Inversion]\label{thm:heap-identity}
+Let $\cG = (V, E)$ be a finite simple graph and let $\{D_f\}_{f \in E}$ be edge operators commuting across disjoint supports. With a formal indeterminate $t$, define
+\begin{equation}\label{eq:AJ-def}
+T_f(t) := t D_f (I - t D_f)^{-1} = \sum_{k=1}^\infty t^k D_f^k,
+\qquad
+A_{\cG}(t) := \sum_{L \text{ matching in }\cG} \prod_{f \in L} T_f(t),
+\end{equation}
+where the empty matching contributes $I$. Then in the ring of formal power series in $t$ with coefficients in $\cB(\cH_V)$,
+\begin{equation}\label{eq:heap-identity}
+A_{\cG}(t)^{-1} = \sum_{w \text{ reduced heap in }\cG} (-t)^{|w|} D_w.
+\end{equation}
+In particular, if every $D_f = P_f$ is an orthogonal projection:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=2pt]
+\item For every $0 < t < 1$, $A_{\cG}(t)$ is strictly positive definite, and in operator norm
+\[
+\lim_{t \uparrow 1} A_{\cG}(t)^{-1} = G,
+\]
+where $G$ is the orthogonal projection onto $\bigcap_{e \in E} \ker P_e$, with no smallness assumption.
+\item Whenever the boundary series $\sum_{w \text{ reduced}} (-1)^{|w|} P_w$ converges absolutely in operator norm, its sum equals $G$:
+\begin{equation}\label{eq:G-heap-series}
+G = \sum_{w \text{ reduced heap in }\cG} (-1)^{|w|} P_w.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Write $S := \sum_{w \text{ reduced}} (-t)^{|w|} D_w$. For any matching $F \subseteq E$, let $S_F$ be the subseries of $S$ restricted to reduced heaps $w$ that begin with every edge in $F$ (so $S_\emptyset = S$). Fix a nonempty matching $F$ and an edge $e \in F$. Consider the map $w \mapsto ew$ sending a reduced heap $w$ that begins with every edge in $F \setminus \{e\}$ but does \emph{not} begin with $e$ to a reduced heap $ew$ that begins with every edge in $F$. This map is a bijection:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+\item If $w$ begins with all edges of $F \setminus \{e\}$ and not with $e$, then $ew$ is reduced (any reduction would involve the new minimal occurrence of $e$ meeting the first $e$ of $w$ with only disjoint letters in between, meaning $w$ already began with $e$), and since edges of $F$ are pairwise disjoint, every $f \in F \setminus \{e\}$ remains minimal in $ew$.
+\item Conversely, given a reduced heap $u$ beginning with every edge of $F$, there is a unique minimal occurrence of $e$ in $u$; deleting it produces a well-defined reduced heap $w$ (no reduction can be created by deleting a minimal element), $w$ cannot begin with $e$ (else $u$ would not be reduced), and every $f \in F \setminus \{e\}$ remains minimal in $w$.
+\end{itemize}
+Multiplying by $-t D_e$ therefore gives
+\[
+S_F = -t D_e (S_{F \setminus \{e\}} - S_F)
+\implies (I - t D_e) S_F = -t D_e S_{F \setminus \{e\}}
+\implies S_F = -T_e(t) S_{F \setminus \{e\}}.
+\]
+Iterating over all edges of the matching $F$ (whose operators $T_e(t)$ commute because $F$ is a matching) yields $S_F = (-1)^{|F|} \bigl(\prod_{f \in F} T_f(t)\bigr) S$. Now apply inclusion-exclusion over the nonempty set of minimal occurrences of each nonempty reduced heap $w$: every nonempty heap contributes $\sum_{F \subseteq \min(w)} (-1)^{|F|} = 0$, while the empty heap contributes $I$. Hence
+\[
+I = \sum_{F \text{ matching in }\cG} (-1)^{|F|} S_F
+= \left(\sum_{F \text{ matching in }\cG} \prod_{f \in F} T_f(t)\right) S
+= A_{\cG}(t) S.
+\]
+Since $A_{\cG}(t)$ has constant term $I$, it is invertible as a formal power series, proving~\eqref{eq:heap-identity} without requiring idempotence.
+
+For~(a), when $D_f = P_f$ is an orthogonal projection and $0 < t < 1$, we have $T_f(t) = \frac{t}{1 - t} P_f \ge 0$, so $A_{\cG}(t)$ is Hermitian and satisfies
+\[
+A_{\cG}(t) \ge I + \frac{t}{1 - t} \sum_{f \in E} P_f.
+\]
+On $\ran G = \bigcap_{f \in E} \ker P_f$, every nonempty matching vanishes, so $A_{\cG}(t) x = x$ for all $x \in \ran G$. On $(\ran G)^\perp$ in finite dimension, $H = \sum_{f \in E} P_f$ has a strictly positive minimum eigenvalue $\gamma > 0$, so $A_{\cG}(t)|_{(\ran G)^\perp} \ge (1 + \frac{t\gamma}{1 - t}) I$. Inverting both blocks gives $\|A_{\cG}(t)^{-1} - G\| \le (1 + \frac{t\gamma}{1 - t})^{-1} \to 0$ as $t \uparrow 1$.
+
+For~(b), let $S_1 = \sum_{w \text{ reduced}} (-1)^{|w|} P_w$. Because the series converges absolutely in operator norm, regrouping is justified and left multiplication by $P_e$ is bounded. Under the bijection $w \mapsto ew$ from reduced heaps not beginning with $e$ to those beginning with $e$, we have $P_e P_w = P_{ew}$ and (by idempotence $P_e^2 = P_e$) $P_e P_{ew} = P_{ew}$ with opposite signs $(-1)^{|w|}$ and $(-1)^{|w|+1}$. Hence $P_e S_1 = 0$ for every $e \in E$, so $\ran S_1 \subseteq \bigcap_{e \in E} \ker P_e = \ran G$ and $G S_1 = S_1$. Conversely, every nonempty heap has a leftmost factor $P_f$ satisfying $G P_f = 0$, so $G S_1 = G$. Thus $S_1 = G$.
+\end{proof}
+
+\begin{remark}[Relation to Cartier--Foata heaps and commuting projections]\label{rem:cf-commuting}
+Theorem~\ref{thm:heap-identity} is the reduced-heap non-commutative counterpart of the Cartier--Foata inversion formula for unrestricted heaps~\cite[Section~4]{Krattenthaler2006}; its scalar specialization reduces to the Heilmann--Lieb matching polynomial~\cite{HeilmannLieb1972}. Caution is needed in interpreting~\eqref{eq:G-heap-series} for commuting projections: two distinct incident commuting projections with a common nonzero range generate alternating terms $P_e P_f P_e \cdots$ of norm $1$ at arbitrarily large lengths, so~\eqref{eq:G-heap-series} diverges even though ordinary inclusion-exclusion holds separately. Under absolute convergence, any two incident commuting projections must have zero product. (If the independence relation is enlarged to all commuting pairs, the reduced series in the fully commuting case coincides literally with inclusion-exclusion.)
+
+Theorem~\ref{thm:heap-identity} unifies our two proofs of Theorem~\ref{thm:main}: Section~\ref{sec:matching-proof} works directly with the positive matching inverse $A_{\cG}^{-1}$ at $D_f = I - Q_f$, whereas Section~\ref{sec:cluster} expands $G$ via~\eqref{eq:G-heap-series} in the operator-norm convergence regime.
+\end{remark}
+
+\section{Ordinary Star Bound and Proof of Theorem~\ref{thm:qll}(a)}\label{sec:ordinary-qll}
+
+Before introducing the special matching of Section~\ref{sec:matching-proof}, we prove the finite-volume local lemma Theorem~\ref{thm:qll}(a) directly from the positive matching inverse $A_J(t)^{-1}$. This argument requires neither special edges, nor convex repair, nor a cluster expansion.
+
+\begin{proof}[Proof of Theorem~\ref{thm:qll}(a)]
+Set $a := h / \lambda$ and $b := \Delta h$, and assume $\Delta a \le 1/8$. Since $\lambda \le 1/2$, we have $b = \lambda \Delta a \le 1/16$. Fix $0 < t < 1$, and for each edge $f \in E$ put
+\[
+D_f := t P_f, \qquad Q_f := I - D_f, \qquad T_f := D_f Q_f^{-1} = \frac{t}{1 - t} P_f \ge 0.
+\]
+For every subgraph $J$ of $\cG$ (treating deleted vertices as isolated, with implicit identity factors), write
+\[
+A_J := \sum_{L \text{ matching in } J} \prod_{f \in L} T_f, \qquad X_J := A_J^{-1}, \qquad Z_J := \tau(X_J).
+\]
+Then $A_J \ge I$, $0 < X_J \le I$, and deleting edges or vertices decreases $A_J$ and increases $X_J$ in Loewner order. Notice that $D_f \le P_f$ satisfies $\Phi_u(D_{uv}) \le h I_v$ and $\Phi_v(D_{uv}) \le h I_u$, so Lemma~\ref{lem:overlap} yields $\|\sqrt{D_{vi}} \sqrt{D_{vj}}\| \le a$ for distinct incident edges $vi, vj$.
+
+\medskip
+\noindent\textbf{Step 1 (Vertex-deletion star identity and uniform lower bound).}
+Fix a vertex $v$ in a subgraph $J$, let $R := J - v$, and index the neighbors of $v$ in $J$ by $i$. Define
+\[
+C_i := A_{R-i}^{1/2} X_R^{1/2}, \qquad W_i := \sqrt{D_{vi}}\, C_i, \qquad L_v^J := I - A_R^{1/2} X_J A_R^{1/2}.
+\]
+Because $A_{R-i} \le A_R$, each $C_i$ is a contraction acting off $v$, and $I - C_i C_i^* = I - A_{R-i}^{1/2} X_R A_{R-i}^{1/2} = L_i^R$. Stacking the operators $W_i$ as a block column $W$ indexed by neighbors $i$ of $v$, set
+\[
+B := I - \diag(D_{vi}) + W W^*.
+\]
+Splitting matchings of $J$ according to whether $v$ is matched yields $A_J = A_R + \sum_i T_{vi} A_{R-i}$, where $T_{vi}$ and $A_{R-i}$ act on disjoint sites and therefore commute. Conjugating by $X_R^{1/2}$ gives $X_R^{1/2} A_J X_R^{1/2} = I + W^* \diag(Q_{vi})^{-1} W$. Applying the matrix inversion identity $(I + W^* K^{-1} W)^{-1} = I - W^* (K + W W^*)^{-1} W$ with $K = \diag(Q_{vi}) > 0$ (verified directly by multiplication) gives
+\begin{equation}\label{eq:ordinary-star-id}
+L_v^J = W^* B^{-1} W, \qquad 0 \le L_v^J \le I.
+\end{equation}
+
+We prove by induction on the number of vertices of $J$ that $B \ge \tfrac{1}{2} I$ for every vertex $v$ of $J$. The base case of an empty star is trivial. For the inductive step, assume the bound holds for all stars in $R$. For each neighbor $i$ of $v$, the diagonal block of $B - I$ is $-\sqrt{D_{vi}}(I - C_i C_i^*)\sqrt{D_{vi}} = -\sqrt{D_{vi}} L_i^R \sqrt{D_{vi}}$. By the inductive hypothesis applied to the star at $i$ in $R$, we have $L_i^R \le 2 \sum_j C_j'^* D_{ij} C_j'$, where each contraction $C_j'$ acts off $\{v, i\}$. Therefore
+\[
+\bigl\|\sqrt{D_{vi}} L_i^R \sqrt{D_{vi}}\bigr\|
+\le 2 \sum_j \bigl\|\sqrt{D_{vi}} C_j'^* \sqrt{D_{ij}}\bigr\|^2
+= 2 \sum_j \bigl\|C_j'^* \sqrt{D_{vi}} \sqrt{D_{ij}}\bigr\|^2
+\le 2\Delta a^2,
+\]
+using Lemma~\ref{lem:overlap} and $\|C_j'\| \le 1$.
+
+For the off-diagonal blocks ($i \ne j$), take a direct sum of copies of $\cH_V$ indexed by matchings $L$ of $R$. For any subgraph $K \subseteq R$, let $M_K$ be the block column whose $L$-row equals $\prod_{f \in L} \sqrt{T_f}$ if $L \subseteq K$ and $0$ otherwise. Because factors within a single matching act on disjoint sites and commute, $M_K^* M_{K'} = A_{K \cap K'}$ identically (no product of $T$'s from distinct matchings ever occurs). Set $U_K := M_K X_K^{1/2}$; then $U_K^* U_K = I$, so $U_K$ is an isometry, $P := U_R U_R^*$ is an orthogonal projection, and
+\[
+C_i C_j^* = A_{R-i}^{1/2} X_R A_{R-j}^{1/2}
+= U_{R-i}^* P U_{R-j}.
+\]
+Notice that $U_{R-i}^* (I - P) U_{R-i} = I - C_i C_i^* = L_i^R$. Writing $C_i C_j^* = U_{R-i}^* U_{R-j} - U_{R-i}^* (I - P) U_{R-j}$, the error from replacing $P$ by $I$ after sandwiching by $\sqrt{D_{vi}}$ on the left and $\sqrt{D_{vj}}$ on the right satisfies, by Cauchy--Schwarz for $I - P \ge 0$,
+\[
+\bigl\|\sqrt{D_{vi}} U_{R-i}^* (I - P) U_{R-j} \sqrt{D_{vj}}\bigr\|
+\le \bigl\|\sqrt{D_{vi}} L_i^R \sqrt{D_{vi}}\bigr\|^{1/2}
+    \bigl\|\sqrt{D_{vj}} L_j^R \sqrt{D_{vj}}\bigr\|^{1/2}
+\le 2\Delta a^2.
+\]
+Meanwhile, $U_{R-i}^* U_{R-j} = X_{R-i}^{1/2} A_{R-i-j} X_{R-j}^{1/2} = (X_{R-i}^{1/2} A_{R-i-j}^{1/2})(A_{R-i-j}^{1/2} X_{R-j}^{1/2})$. The left factor is a contraction acting off $\{v, i\}$, and the right factor is a contraction acting off $\{v, j\}$. Moving $\sqrt{D_{vi}}$ past the left contraction and $\sqrt{D_{vj}}$ past the right contraction gives
+\[
+\bigl\|\sqrt{D_{vi}} U_{R-i}^* U_{R-j} \sqrt{D_{vj}}\bigr\|
+\le \|\sqrt{D_{vi}} \sqrt{D_{vj}}\| \le a.
+\]
+Hence every diagonal block of $B - I$ has norm at most $2\Delta a^2$, and every off-diagonal block has norm at most $a + 2\Delta a^2$. By block row sums (there are at most $\Delta$ rows, with at most $\Delta - 1$ off-diagonal entries per row),
+\[
+\|B - I\| \le \Delta a + 2\Delta^2 a^2 \le \frac{1}{8} + \frac{2}{64} = \frac{5}{32} < \frac{1}{2},
+\]
+so $B \ge \tfrac{1}{2} I$, closing the induction.
+
+\medskip
+\noindent\textbf{Step 2 (Scalar deletion bound).}
+Since $X_R^{1/2}$ and every $C_i$ act off $v$, integrating site $v$ first in $X_R - X_J = X_R^{1/2} L_v^J X_R^{1/2} \le 2 X_R^{1/2} W^* W X_R^{1/2}$ gives
+\[
+\tau(X_R - X_J) \le 2 \sum_i \tau(X_R^{1/2} C_i^* D_{vi} C_i X_R^{1/2})
+\le 2 h \sum_i \tau(X_R^{1/2} C_i^* C_i X_R^{1/2})
+\le 2 \Delta h \, \tau(X_R),
+\]
+using $\Phi_v(D_{vi}) \le h I_i$ and $C_i^* C_i \le I$. Hence
+\begin{equation}\label{eq:ordinary-Z-ratio}
+Z_J \ge (1 - 2b) Z_R.
+\end{equation}
+Iterating~\eqref{eq:ordinary-Z-ratio} over all vertices gives $Z_{\cG} \ge (1 - 2b)^{|V|}$, and every outside vertex deletion increases $Z$ by a factor at most $(1 - 2b)^{-1}$.
+
+\medskip
+\noindent\textbf{Step 3 (Two retained sites before inserting their edge).}
+Let $S = \{u, v\}$ with edge $uv$ absent from $J$, and put $O := J - S$ and $R := J - v$. Test $E_S(X_R - X_J)$ on an arbitrary unit vector on $\cH_S$ tensored with a normalized purification of $\rho_{V \setminus S}^0$ (denote the full unit vector by $y$). For each neighbor $i$ of $v$ in $J$ (necessarily $i \notin S$), put $x := X_{R-i}^{1/2} y$. Because $X_{R-i}^{1/2}$ acts off $i$, the local state of $x$ on site $i$ remains the independent purification of $\rho_i$. Using $C_i X_R^{1/2} = A_{R-i}^{1/2} X_R = (I - L_i^R) X_{R-i}^{1/2}$, the $i$-th row of $W X_R^{1/2} y$ is
+\[
+W_i X_R^{1/2} y = \sqrt{D_{vi}}(I - L_i^R) x.
+\]
+For the direct term, $\|\sqrt{D_{vi}} x\|^2 = \langle x, D_{vi} x\rangle \le h \|x\|^2$ by integrating $i$ first. For the correction term, write $L_i^R = W'^* B'^{-1} W'$ for the star at $i$ in $R$. Integrating $i$ first gives $\|W' x\|^2 \le \Delta h \|x\|^2$. Because each contraction in $W'$ acts off $\{v, i\}$, Lemma~\ref{lem:overlap} yields $\|\sqrt{D_{vi}} W'^*\| \le \sqrt{\Delta}\, a$, and $\|B'^{-1}\| \le 2$. Combining both terms gives
+\[
+\|W_i X_R^{1/2} y\| \le (1 + 2\Delta a)\sqrt{h}\, \|x\|.
+\]
+By graph deletion, $X_{R-i} \le X_{O-i}$, and since $X_{O-i}$ acts off $S$ where $y$ is product outside $S$, we have $\|x\|^2 \le Z_{O-i} \le Z_O / (1 - 2b)$ by~\eqref{eq:ordinary-Z-ratio}. Summing squared row norms over the at most $\Delta$ neighbors $i$ of $v$ and paying $\|B^{-1}\| \le 2$ gives
+\[
+0 \le E_S(X_R - X_J) \le \frac{2(1 + 2\Delta a)^2}{1 - 2b}\, b Z_O I \le 4b Z_O I,
+\]
+since $2(5/4)^2 / (7/8) = 25/7 < 4$. Repeating the same deletion for $u$ in $R$ (where $v$ is now isolated) gives $0 \le E_S(X_O - X_R) \le 4b Z_O I$, and hence
+\begin{equation}\label{eq:ordinary-absent-edge}
+0 \le E_S(X_O - X_J) \le 8b Z_O I.
+\end{equation}
+
+\medskip
+\noindent\textbf{Step 4 (Single-edge insertion and $t \uparrow 1$ limit).}
+Now let $J = \cG$ contain $e = uv$, and set $O := J - u - v$, $C := A_O^{1/2} X_{J-e} A_O^{1/2} = I - L$ ($0 \le L \le I$), $D := D_e$, and $Q := I - D$. Splitting matchings of $J$ according to membership of $e$ gives $A_J = A_{J-e} + T_e A_O$, so conjugating by $A_O^{-1/2} = X_O^{1/2}$ and inverting yields
+\begin{equation}\label{eq:ordinary-edge-insert}
+A_O^{1/2} X_J A_O^{1/2} = (C^{-1} + T_e)^{-1}
+= Q - Q\bigl[L + L \sqrt{D}(I - \sqrt{D} L \sqrt{D})^{-1} \sqrt{D} L\bigr] Q,
+\end{equation}
+verified by factoring $C^{-1} + T_e = C^{-1}(I - L D) Q^{-1}$ and expanding $(I - L D)^{-1} = I + L\sqrt{D}(I - \sqrt{D}L\sqrt{D})^{-1}\sqrt{D}$. To bound the inverse in brackets, eliminate all rows other than $u$ in the star matrix $B$ at $v$ in $J$. The complementary principal block $B_{oo}$ is the star matrix at $v$ in $J - e$ (with the same $R = J - v$), so its Schur complement in $B$ on the $e$-block is
+\[
+B_{ee} - B_{eo} B_{oo}^{-1} B_{oe}
+= I - D + W_u(I - L_v^{J-e})W_u^*
+= I - D + \sqrt{D}\, A_O^{1/2} X_{J-e} A_O^{1/2} \sqrt{D}
+= I - \sqrt{D} L \sqrt{D},
+\]
+because $C_u(I - L_v^{J-e})C_u^* = A_O^{1/2} X_R^{1/2} (A_R^{1/2} X_{J-e} A_R^{1/2}) X_R^{1/2} A_O^{1/2} = C$. Thus $(I - \sqrt{D} L \sqrt{D})^{-1}$ is a principal diagonal compression of $B^{-1}$, so its norm is at most $\|B^{-1}\| \le 2$. Consequently the bracket in~\eqref{eq:ordinary-edge-insert} lies between $0$ and $L + 2 L^2 \le 3L$.
+
+Conjugating~\eqref{eq:ordinary-edge-insert} back by $X_O^{1/2}$ (which acts off $e$ and commutes with $Q$) and taking $E_e$ yields
+\[
+0 \le Z_O Q - E_e(X_J)
+\le 3 Q E_e(X_O^{1/2} L X_O^{1/2}) Q
+= 3 Q E_e(X_O - X_{J-e}) Q
+\le 24b Z_O I,
+\]
+using~\eqref{eq:ordinary-absent-edge} on $J - e$. Moreover, $(1 - 2b)^2 Z_O \le Z_J \le Z_O$ by~\eqref{eq:ordinary-Z-ratio} applied to $u$ and $v$. Writing
+\[
+\frac{E_e(X_J)}{Z_J} - Q
+= \frac{E_e(X_J) - Z_O Q}{Z_J} + \frac{Z_O - Z_J}{Z_J} Q
+\]
+and noting $Z_O - Z_J \le (4b - 4b^2) Z_O \le 4b Z_O$ and $\|Q\| \le 1$, we obtain
+\[
+\left\|\frac{E_e(X_J)}{Z_J} - (I - t P_e)\right\|
+\le \frac{24b + 4b}{(1 - 2b)^2}
+\le \frac{28b}{(7/8)^2} < 40b
+\]
+for every $0 < t < 1$ (with the $b = 0$ case immediate). Finally, letting $t \uparrow 1$ and invoking Theorem~\ref{thm:heap-identity}(a) (where $X_{\cG}(t) \to G$ in operator norm on the finite-dimensional space $\cH_V$) proves~\eqref{eq:thm-qll-a}.
+\end{proof}
+
+\section{Special-Matching Inversion, Convex Repair, and the \texorpdfstring{$\Delta^{-3/2}/d^{-1/3}\Delta^{-1}$}{Matching-Sum} Proof of Theorem~\ref{thm:main}}\label{sec:matching-proof}
+
+In this section we prove the first branch of Theorem~\ref{thm:main}:
+\begin{equation}\label{eq:thm1-prime}
+\varepsilon \le \frac{10^{-32}\lambda}{\Delta \min\{\sqrt{\Delta},\, d^{1/3}\}}
+\qquad (d = \max_{uv \in E}\min(d_u, d_v) \le 1/\lambda).
+\end{equation}
+The strategy upgrades Section~\ref{sec:ordinary-qll} to allow one distinguished \emph{special matching} $F$ of edge deficits with larger spectral norm, establishes relative marginal accuracy even for near-singular pair states, repairs the marginals to exact equality via convex separation over a $2n$-edge-coloring average, and then removes the degree restriction $n\lambda \le 1$ by sharpened random vertex coloring.
+
+\subsection{Constants and hypotheses for the bounded-degree core}
+
+First assume the graph $\cG = (V, E)$ is finite with maximum degree at most $n \ge 1$ satisfying $n\lambda \le 1$. Fix the constants
+\begin{equation}\label{eq:sec4-constants}
+p := 10^{-30}\lambda n^{-3/2}, \quad
+b := n p, \quad
+a := 20p/\lambda, \quad
+m := 40p/\lambda^2, \quad
+s := 10^{-6}\sqrt{n}\,\lambda.
+\end{equation}
+Direct substitution using $n \ge 1$ and $n\lambda \le 1$ verifies the eight inequalities
+\begin{equation}\label{eq:sec4-eight}
+\begin{aligned}
+na &\le 10^{-20}, & nms &\le 10^{-20}, & s^2 &\le \lambda, & s^2 m &\le b,\\
+s^4 m &\le p, & s^2 b m &\le p, & na^2(b + s) &\le p, & ms &\le 10^{-20}.
+\end{aligned}
+\end{equation}
+For example, $na^2 s/p = 400 n p s / \lambda^2 = 4 \cdot 10^{-34}$, $s^2 b m/p = 40 \cdot 10^{-12} n^2 p \le 4 \cdot 10^{-41}$, and $nms = 4 \cdot 10^{-35}$.
+
+Throughout Sections~\ref{sec:matching-inv}--\ref{sec:local-marginal}, allow arbitrary product slice densities $\sigma_i \ge (\lambda/2) I_i$ (so $d_i \le 2/\lambda$). On each edge $f \in E$, prescribe a strictly positive definite contraction $Q_f$ such that
+\begin{equation}\label{eq:special-hyp}
+D_f := I - Q_f = H_f + B_f, \qquad H_f, B_f \ge 0, \qquad
+E_i(H_f) \le 10p I_i \; (i \in f), \qquad \|B_f\| \le s,
+\end{equation}
+where the edges with possibly nonzero $B_f$ form a specified matching $F \subseteq E$ (called \emph{special edges}; all other edges are \emph{ordinary}). By Lemma~\ref{lem:overlap} with floor $\lambda/2$, both unnormalized one-site traces of $H_f$ have norm at most $a = 20p/\lambda$, and taking one further trace with $d_i \le 2/\lambda$ gives $\|H_f\| \le \Tr H_f \le m = 40p/\lambda^2$.
+
+For distinct incident edges $ij, ik$, Lemma~\ref{lem:overlap} gives
+\begin{equation}\label{eq:sec4-overlap}
+\|\sqrt{H_{ij}}\sqrt{H_{ik}}\| \le a.
+\end{equation}
+If one of the two edges is special (at most one can belong to the matching $F$), writing $\sqrt{D_f}$ in polar decomposition as $U_f^* \binom{\sqrt{H_f}}{\sqrt{B_f}}$ preserves the Gram operator $D_f = H_f + B_f$; since $\|\sqrt{H_{ij}} \sqrt{B_{ik}}\| \le \sqrt{ms}$, the full-deficit overlap satisfies
+\begin{equation}\label{eq:sec4-overlap-full}
+\|\sqrt{D_{ij}}\sqrt{D_{ik}}\| \le g := a + \sqrt{ms}.
+\end{equation}
+
+\subsection{Matching-sum inverse with a special matching}\label{sec:matching-inv}
+
+For every subgraph $J \subseteq \cG$, define $T_f := Q_f^{-1} - I = D_f(I - D_f)^{-1} \ge 0$, $A_J := \sum_{L \text{ matching in } J} \prod_{f \in L} T_f$, and $X_J := A_J^{-1}$. As in Section~\ref{sec:ordinary-qll}, for a vertex $v$ in $J$ set $R := J - v$, $C_i := A_{R-i}^{1/2} X_R^{1/2}$, $W_i := \sqrt{D_{vi}}\, C_i$, $W := (W_i)_i$, $L_v^J := I - A_R^{1/2} X_J A_R^{1/2}$, and $G_v := I - \diag(D_{vi}) + W W^*$. (We write $G_v$ for this star Gram matrix to avoid conflict with the joint-kernel projection $G$.)
+
+\begin{lemma}[Special-matching star and insertion identities]\label{lem:special-star}
+Under~\eqref{eq:special-hyp}, every vertex $v$ of every subgraph $J$ satisfies
+\begin{equation}\label{eq:special-star}
+L_v^J = W^* G_v^{-1} W, \qquad \tfrac{1}{2} I \le G_v \le 2 I.
+\end{equation}
+Furthermore, for any edge $f = uv$ of $J$, letting $R_f := J - u - v$ and $C := A_{R_f}^{1/2} X_{J-f} A_{R_f}^{1/2} = I - L$ ($0 \le L \le I$),
+\begin{align}
+A_{R_f}^{1/2} X_J A_{R_f}^{1/2}
+&= C - C\sqrt{D_f}(I - \sqrt{D_f} L \sqrt{D_f})^{-1} \sqrt{D_f} C \notag\\
+&= Q_f - Q_f\bigl[L + L\sqrt{D_f}(I - \sqrt{D_f} L \sqrt{D_f})^{-1} \sqrt{D_f} L\bigr] Q_f,
+\label{eq:special-insert}
+\end{align}
+where $\|(I - \sqrt{D_f} L \sqrt{D_f})^{-1}\| \le 2$, so the square bracket lies between $L$ and $3L$.
+\end{lemma}
+
+\begin{proof}
+The algebra for $L_v^J = W^* G_v^{-1} W$ is identical to Step~1 of Section~\ref{sec:ordinary-qll}. We prove $\tfrac{1}{2} I \le G_v \le 2 I$ by induction on $|V(J)|$. Assume the bound in $R$. By the dilation $C_i C_j^* = U_{R-i}^* P U_{R-j}$ of Section~\ref{sec:ordinary-qll}, we decompose $G_v - I = N - E$, where $E \ge 0$ is the positive block Gram matrix of the column $((I - P) U_{R-i} \sqrt{D_{vi}})_i$, and $N$ has zero diagonal blocks and off-diagonal blocks $\sqrt{D_{vi}} U_{R-i}^* U_{R-j} \sqrt{D_{vj}}$.
+
+For the diagonal blocks of $E$, which equal $\sqrt{D_{vi}} L_i^R \sqrt{D_{vi}}$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item If $vi$ is an \emph{ordinary} edge, then at most one edge in the star at $i$ in $R$ is special, so $L_i^R \le 2 \sum_j C_j'^* D_{ij} C_j'$ gives $\|\sqrt{D_{vi}} L_i^R \sqrt{D_{vi}}\| \le h_* := 2(na^2 + g^2)$ by~\eqref{eq:sec4-overlap} and~\eqref{eq:sec4-overlap-full}.
+\item If $vi$ is the at most one \emph{special} edge at $v$, then every edge at $i$ in $R$ is ordinary, and~\eqref{eq:sec4-overlap-full} gives $\|\sqrt{D_{vi}} L_i^R \sqrt{D_{vi}}\| \le k_* := 2ng^2$.
+\end{itemize}
+Because $E \ge 0$ is a block Gram matrix, its spectral norm is bounded by the sum of the spectral norms of its diagonal blocks, so $\|E\| \le n h_* + k_*$. For $N$, splitting $U_{R-i}^* U_{R-j} = (X_{R-i}^{1/2} A_{R-i-j}^{1/2})(A_{R-i-j}^{1/2} X_{R-j}^{1/2})$ shows that the $(i, j)$ block has norm at most $a$ when both $vi$ and $vj$ are ordinary, and at most $g$ when one of them is special. Separating the at most one special row and column and applying Cauchy--Schwarz yields $\|N\| \le na + 2\sqrt{n}\, g$. Since $ng^2 \le 2na^2 + 2nms$,~\eqref{eq:sec4-eight} gives $\|G_v - I\| \le n h_* + k_* + na + 2\sqrt{n}\, g < 1/2$, closing the induction.
+
+For~\eqref{eq:special-insert}, both identities follow from $A_J = A_{J-f} + T_f A_{R_f}$ as in~\eqref{eq:ordinary-edge-insert}. Eliminating all rows other than $u$ in the star matrix $G_v$ at $v$ in $J$ yields the Schur complement
+\begin{align*}
+(G_v)_{ff} - (G_v)_{fo} (G_v)_{oo}^{-1} (G_v)_{of}
+&= I - D_f + \sqrt{D_f} C_u (I - L_v^{J-f}) C_u^* \sqrt{D_f} \\
+&= I - D_f + \sqrt{D_f} C \sqrt{D_f}
+ = I - \sqrt{D_f} L \sqrt{D_f},
+\end{align*}
+since $C_u (I - L_v^{J-f}) C_u^* = A_{R_f}^{1/2} X_{J-f} A_{R_f}^{1/2} = C$. Its inverse is a principal diagonal block of $G_v^{-1}$, so its norm is at most $\|G_v^{-1}\| \le 2$. Hence $L \le L + L\sqrt{D_f}(I - \sqrt{D_f}L\sqrt{D_f})^{-1}\sqrt{D_f}L \le L + 2L^2 \le 3L$.
+\end{proof}
+
+Note also that by deleting $v$ and then $u$ in $J - f$, we have the exact identity
+\begin{equation}\label{eq:L-split}
+L = L_u' + K^* L_v' K, \qquad K := X_{J-f-v}^{1/2} A_{R_f}^{1/2},
+\end{equation}
+where $L_u'$ is the star loss at $u$ in $J - f - v$, $L_v'$ is the star loss at $v$ in $J - f$, and $K$ is a contraction.
+
+\subsection{Entangled-pair transfer and slices of a star}\label{sec:entangled-transfer}
+
+Below, a \emph{product input} on a subset of sites means a purification whose reduced density on those sites is the product of their slice densities $\sigma_i$, independent of the remaining sites (and any reference space).
+
+\begin{lemma}[Transferring one ordinary deficit across a special partner]\label{lem:transfer}
+Let $v$ be absent from a subgraph $R$, let $i \in V(R)$, and let $H = H_{vi}$ be an ordinary deficit satisfying~\eqref{eq:special-hyp}.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=2pt]
+\item If $i$ has a special partner $k$ in $R$, set $C := A_{R-i-k}^{1/2} X_{R-i}^{1/2}$ and $x := C^* x_0$, where $x_0$ is product on $\{i, k\}$. Otherwise take $x = x_0$ product on $i$. In both cases (with $v$ allowed to be arbitrarily entangled with all unrestricted sites),
+\begin{equation}\label{eq:transfer}
+\|\sqrt{H}(I - L_i^R) x\|^2 \le 10^5 p \|x_0\|^2.
+\end{equation}
+\item For arbitrary $x$ product on $i$ alone, $\|\sqrt{H}(I - L_i^R) x\|^2 \le 10^5 b \|x\|^2$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Normalize $\|x_0\| = 1$ in~(a) and $\|x\| = 1$ in~(b); in either case $\|x\| \le 1$ and $x$ is product on $i$. Let $L_0$ denote the star loss at $i$ after deleting the special edge $ik$ (if present), with stacked row operator $W_0$. From Lemma~\ref{lem:special-star},
+\[
+\|L_0 x\| \le \sqrt{20 b}, \qquad
+\|\sqrt{H} L_0 y\| \le 2\sqrt{n}\, a \|W_0 y\|, \qquad
+\|W_0\| \le \sqrt{2}.
+\]
+Indeed, $L_0^2 \le L_0 \le 2 W_0^* W_0$, the contractions in $W_0$ act off $i$, and $\langle x, W_0^* W_0 x\rangle \le 10 np = 10b$; for the second bound, each contraction in $W_0$ acts off $\{v, i\}$, so~\eqref{eq:sec4-overlap} applies. If $i$ has no special partner, then $\|\sqrt{H} x\| \le \sqrt{10p}$ and $\|\sqrt{H} L_0 x\| \le 2\sqrt{n}\, a \sqrt{10b} \le 2\sqrt{10p}$ by~\eqref{eq:sec4-eight}, proving~(a).
+
+Now suppose $i$ has special partner $k$ in $R$, put $D := D_{ik} = H_{ik} + B_{ik}$, and note that $C = C_k$ in the star at $i$. By the first line of~\eqref{eq:special-insert} in star coordinates at $i$,
+\[
+L_i^R x = L_0 x + (I - L_0) C^* z, \qquad
+z := \sqrt{D}(I - \sqrt{D} J_0 \sqrt{D})^{-1} \sqrt{D} C(I - L_0) x,
+\]
+where $J_0 := I - C(I - L_0) C^*$. By Lemma~\ref{lem:special-star} applied to $ik$, $\|(I - \sqrt{D} J_0 \sqrt{D})^{-1}\| \le 2$. Because $C$ acts off $\{i, v\}$, the vector $C x$ is product on $i$, so $\|\sqrt{D} C x\| \le \sqrt{10p + s}$, giving
+\[
+\|z\| \le 2\bigl(\sqrt{10p + s} + \sqrt{20b}\bigr) \le 16\sqrt{b + s}.
+\]
+We now bound each term of $\sqrt{H}(I - L_i^R)x = \sqrt{H} x - \sqrt{H} L_0 x - \sqrt{H} C^* z + \sqrt{H} L_0 C^* z$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item The first two terms satisfy $\|\sqrt{H} x\| \le \sqrt{10p}$ and $\|\sqrt{H} L_0 x\| \le 2\sqrt{10p}$ as above.
+\item The term $\sqrt{H} L_0 C^* z$ has norm at most $2\sqrt{n}\, a \sqrt{2}\, \|z\| \le 46\sqrt{na^2(b + s)} \le 46\sqrt{p}$ by~\eqref{eq:sec4-eight}.
+\item For $\sqrt{H} C^* z$, substitute $z = D\bigl[C(I - L_0)x + J_0 z\bigr]$ and split $D = H_{ik} + B_{ik}$.
+\item On the $H_{ik}$ piece, commute $\sqrt{H} = \sqrt{H_{vi}}$ past $C^*$ (which acts off $\{v, i\}$), so that $\sqrt{H}\,C^* H_{ik} = C^* \sqrt{H}\sqrt{H_{ik}}\sqrt{H_{ik}}$, and apply~\eqref{eq:sec4-overlap}:
+\begin{align*}
+\bigl\|\sqrt{H} C^* H_{ik}\bigl[C(I - L_0)x + J_0 z\bigr]\bigr\|
+&\le a\bigl(\|\sqrt{H_{ik}} C x\| + \|L_0 x\| + \|z\|\bigr) \\
+&\le a\bigl(\sqrt{10p} + \sqrt{20b} + 16\sqrt{b + s}\bigr)
+ \le 24 a \sqrt{b + s} \le 24\sqrt{p}.
+\end{align*}
+\item On the $B_{ik}$ piece, refine $\|z\|$ directly via the identity
+\[
+z = \Bigl(I + D J_0^{1/2}(I - J_0^{1/2} D J_0^{1/2})^{-1} J_0^{1/2}\Bigr) D C(I - L_0) x.
+\]
+Since the two nonzero Gram spectra of $\sqrt{D} J_0 \sqrt{D}$ and $J_0^{1/2} D J_0^{1/2}$ coincide, the multiplier in parentheses has norm at most $1 + 2 = 3$. Since $\|H_{ik} C x\| \le \sqrt{10p}$, $\|B_{ik} C x\| \le s$, and $\|D C L_0 x\| \le \sqrt{20b}$, this yields $\|z\| \le 3(\sqrt{10p} + s + \sqrt{20b}) \le 25(\sqrt{b} + s)$. Consequently, every contribution of $\sqrt{H} C^* B_{ik}[C(I - L_0)x + J_0 z]$ other than the leading term $\sqrt{H} C^* B_{ik} C x$ has norm at most
+\[
+\sqrt{m}\, s\bigl(\|L_0 x\| + \|z\|\bigr) \le 30\sqrt{m}\, s(\sqrt{b} + s) \le 60\sqrt{p},
+\]
+using $s^2 b m \le p$ and $s^4 m \le p$ from~\eqref{eq:sec4-eight}.
+\item Finally, for the leading term $\sqrt{H} C^* B_{ik} C x$ in~(a), note that $C x = C C^* x_0 = (I - L_k') x_0$, where $L_k'$ is the ordinary star loss at $k$ in $R - i$. Replacing $C x$ by $x_0$ costs at most $\sqrt{m}\, s \|L_k' x_0\| \le \sqrt{m}\, s \sqrt{20b} \le \sqrt{20p}$, since $x_0$ is product on $k$. On $x_0$, because $x_0$ is product on $\{i, k\}$, applying $B_{ik}$ (which acts on $\{i, k\}$ with $\|B_{ik}\| \le s$) produces an unnormalized density on $i$ of trace at most $s^2$ that is completely independent of $v$ and all unrestricted sites. Therefore,
+\[
+\|\sqrt{H} C^* B_{ik} x_0\|^2
+\le \|\Tr_i H\|\, s^2
+\le a s^2 = \frac{20p s^2}{\lambda} \le 20p,
+\]
+using $s^2 \le \lambda$ from~\eqref{eq:sec4-eight}. (In~(b), bound the leading norm directly by $\|\sqrt{H} C^* B_{ik} C x\| \le \sqrt{m}\, s \le \sqrt{b}$.)
+\end{itemize}
+Summing the norm bounds in~(a) yields $(\sqrt{10} + 2\sqrt{10} + 46 + 24 + 60 + 2\sqrt{20})\sqrt{p} < 300\sqrt{p}$, proving~\eqref{eq:transfer}. In~(b) the sum is bounded by $300\sqrt{b}$.
+\end{proof}
+
+\begin{lemma}[Slices of a star and second moment of $L$]\label{lem:star-slices}
+Write $Z_O := \tau(X_O)$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=2pt]
+\item For any vertex $v$ in any subgraph $J$,
+\begin{equation}\label{eq:special-Z-ratio}
+Z_J \ge (1 - 20b - 2s) Z_{J-v}.
+\end{equation}
+\item Suppose $v$ has only ordinary incident edges in $J$, $S \subseteq V(J)$ contains $v$ with no other vertex of $S$ adjacent to $v$, and either $|S| \le 2$ or no special edge crosses between $S$ and $V(J) \setminus S$. Set $O := J - S$ and $R := J - v$. Then
+\begin{equation}\label{eq:star-slice-bound}
+0 \le E_S(X_R - X_J) \le 2 \cdot 10^6 b Z_O I.
+\end{equation}
+\item For an edge $e = uv$ of $J$ with $R_e := J - u - v$ and $L := I - A_{R_e}^{1/2} X_{J-e} A_{R_e}^{1/2}$,
+\begin{equation}\label{eq:L-second-moment}
+E_e(X_{R_e}^{1/2} L^2 X_{R_e}^{1/2}) \le 10^9 (b + s^2) Z_{R_e} I.
+\end{equation}
+If $e$ is special, then $E_e(X_{R_e}^{1/2} L X_{R_e}^{1/2}) \le 4 \cdot 10^6 b Z_{R_e} I$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(a), integrating $v$ first in $\tau(X_R - X_J) \le 2\sum_i \tau(X_R^{1/2} C_i^* D_{vi} C_i X_R^{1/2})$ gives at most $2(10 np + s) Z_R$, since at most one incident edge is special and $E_i(H_{vi}) \le 10p I$, $\|B_{vi}\| \le s$.
+
+For~(b), let $y$ be a unit vector on $S$ tensored with a normalized purification of $\sigma_{V \setminus S}$. For each neighbor $i$ of $v$ in $J$, we have $W_i X_R^{1/2} y = \sqrt{H_{vi}}(I - L_i^R) X_{R-i}^{1/2} y$. If $i$ has a special partner $k \notin S$, then $X_{R-i}^{1/2} y = C^* X_{R-i-k}^{1/2} y$ with $X_{R-i-k}^{1/2} y$ product on $\{i, k\}$ and $\|X_{R-i-k}^{1/2} y\|^2 \le Z_{O-i-k} \le 4 Z_O$ by~\eqref{eq:special-Z-ratio} (each deletion costs at most $2$). Lemma~\ref{lem:transfer}(a) gives $\|W_i X_R^{1/2} y\|^2 \le 4 \cdot 10^5 p Z_O$. The same holds if $i$ has no special partner (costing at most $2 Z_O$). If $|S| \le 2$, at most one neighbor $i$ has its special partner inside $S$, and Lemma~\ref{lem:transfer}(b) bounds that single row by $2 \cdot 10^5 b Z_O$. Summing over the at most $n$ neighbors and paying $\|G_v^{-1}\| \le 2$ gives $\|W X_R^{1/2} y\|^2 \le 8 \cdot 10^5 b Z_O$ and hence~\eqref{eq:star-slice-bound}.
+
+For~(c), decompose $L = L_u' + K^* L_v' K$ as in~\eqref{eq:L-split}. For either star (say at vertex $i \in \{u, v\}$ in its current graph $J'$ with $x = X_{J'-i}^{1/2} y$, where $y$ retains $\{u, v\}$ and $K X_{R_e}^{1/2} y = X_{J-e-v}^{1/2} y$), the ordinary-star piece $L_0 x$ satisfies $\|L_0 x\| \le \sqrt{2 \cdot 10^6 b Z_{R_e}}$ by~(b) and $L_0^2 \le L_0$. If $i$ has a special edge to a vertex $k$ (necessarily $k \notin \{u, v\}$ because $e$ is absent, so $k$ is product and has no special edge after deleting $i$), then as in Lemma~\ref{lem:transfer} the extra term $(I - L_0) C^* z$ has norm at most $\|z\| \le 3(\|H_{ik} C x\| + s\|x\| + \|L_0 x\|)$. Here $C x = (I - L_k') X_{J'-i-k}^{1/2} y$, where $k$ is product in $X_{J'-i-k}^{1/2} y$, $\|x\|^2 \le Z_{R_e}$, and tracing $k$ against the product gives $\|H_{ik} C x\| \le (\sqrt{10p} + \sqrt{20b})\sqrt{2 Z_{R_e}} \le 7.65\sqrt{2b Z_{R_e}}$. Thus each of the two stars contributes at most
+\[
+4\sqrt{2 \cdot 10^6 b Z_{R_e}} + 3\bigl(7.65\sqrt{2b} + s\bigr)\sqrt{Z_{R_e}}
+\]
+to $\|L X_{R_e}^{1/2} y\|$. Doubling for the two stars and squaring gives less than $(2.6 \cdot 10^8 b + 72 s^2) Z_{R_e} \le 10^9(b + s^2) Z_{R_e}$, proving~\eqref{eq:L-second-moment}. When $e$ is special, neither $u$ nor $v$ has another special edge, so applying~(b) to both stars in $L = L_u' + K^* L_v' K$ yields $E_e(X_{R_e}^{1/2} L X_{R_e}^{1/2}) \le 4 \cdot 10^6 b Z_{R_e} I$.
+\end{proof}
+
+\subsection{Local marginal formula}\label{sec:local-marginal}
+
+\begin{proposition}[Relative marginal accuracy with one special matching]\label{prop:local-marginal}
+Assume~\eqref{eq:special-hyp}.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=2pt]
+\item For every special edge $e = uv \in F$, writing $R_e := \cG - u - v$,
+\begin{equation}\label{eq:special-edge-marginal}
+(1 - 2 \cdot 10^7 b) Q_e \le \frac{E_e(X_{\cG})}{Z_{R_e}} \le Q_e.
+\end{equation}
+\item Suppose every special factor $Q_j$ ($j \in F$) has both single-site slices within $\eta \le 10^6 b$ of $\alpha_j I$, where $1 - 2s \le \alpha_j \le 1$. For an ordinary edge $e = uv \notin F$, let $\alpha$ be the product of $\alpha_j$ over the at most two special edges incident to $u$ or $v$ (empty product $1$), and suppose $T_e = T_e^0 / \alpha$ with $Q_e^0 := (I + T_e^0)^{-1}$. Then
+\begin{equation}\label{eq:ordinary-edge-marginal}
+(1 - 10^{12} b)\,\alpha Q_e^0 \le \frac{E_e(X_{\cG})}{Z_{R_e}} \le (1 + 10^{12} b)\,\alpha Q_e^0.
+\end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Part~(a) follows immediately from~\eqref{eq:special-insert} (with bracket $\le 3L$) and the last sentence of Lemma~\ref{lem:star-slices}(c), which gives $0 \le Z_{R_e} Q_e - E_e(X_{\cG}) \le 1.2 \cdot 10^7 b Z_{R_e} Q_e^2 \le 2 \cdot 10^7 b Z_{R_e} Q_e$.
+
+For~(b), let $S$ consist of $u, v$ together with their at most two special partners, put $O := \cG - S$, and let $P$ be the product of the special factors $Q_j$ within $S$. We first show
+\begin{equation}\label{eq:local-comparison}
+0 \le E_e(P X_O - X_{\cG - e}) \le 10^{11} b Z_O I.
+\end{equation}
+The lower bound $X_{\cG - e} \le P X_O$ holds because restricting the matching sum $A_{\cG - e}$ to matchings inside $O$ unioned with the special edges in $S$ gives $A_{\cG - e} \ge P^{-1} A_O$. For the upper bound, temporarily remove from $\cG - e$ all edges with both endpoints in $S$ (both the special edges and the remaining ordinary internal edges). Because no special edge crosses between $S$ and $O$, telescoping Lemma~\ref{lem:star-slices}(b) over the at most four vertices of $S$ gives a loss on $S$ of at most $8 \cdot 10^6 b Z_O I$.
+
+Next, restore the ordinary internal edges $f \ne e$ inside $S$ one at a time. At each step, let $J'$ denote the current graph \emph{after} restoring $f$, so $Y := X_{J'-f}$ is the previous inverse and $X' := X_{J'}$ is the new inverse; let $\widehat{Z} := X_{J' - f_{\mathrm{ends}}}$ be obtained by deleting both endpoints of $f$ from $J'$, so $Y \le \widehat{Z} \le X_O$. By~\eqref{eq:special-insert} with bracket $\le 3L$ and $Q_f$ commuting with $X_O - \widehat{Z}$,
+\[
+X_O - X' \le H_f X_O + Q_f(X_O - \widehat{Z}) + 3 Q_f(\widehat{Z} - Y) Q_f
+\le 2 H_f X_O + 3 Q_f(X_O - Y) Q_f,
+\]
+using the scalar inequality $q \le 3 q^2 + (1 - q)$ for $q \in [0, 1]$ (since $3q^2 - 2q + 1 > 0$). For any $0 \le \Delta_0 \le X_O$, writing $Q_f = I - H_f$ gives $Q_f \Delta_0 Q_f \le 2\Delta_0 + 2 H_f \Delta_0 H_f \le 2\Delta_0 + 2 H_f X_O$, because $H_f \Delta_0 H_f \le H_f X_O H_f = H_f^2 X_O \le H_f X_O$. Taking $\Delta_0 = X_O - Y$, we obtain
+\[
+X_O - X' \le 6(X_O - Y) + 8 H_f X_O.
+\]
+There are at most three such ordinary internal edges when $|S| = 4$, at most one when $|S| = 3$, and none when $|S| = 2$.
+
+Now restore the at most two special edges $f$ within $S$. Relative to the current ideal product $P_0 X_O$ (with $P_0$ the product of already-restored special factors), letting $J'$ again be the graph \emph{after} restoring $f$,~\eqref{eq:special-insert} bounds the new loss $P_0 Q_f X_O - X_{J'}$ by
+\[
+Q_f(P_0 X_O - X_{J' - f_{\mathrm{ends}}}) + 3 Q_f(X_{J' - f_{\mathrm{ends}}} - X_{J' - f}) Q_f,
+\]
+where the first difference commutes with $Q_f$ and is dominated by the previous loss $P_0 X_O - X_{J' - f}$. Hence each special restoration replaces the current loss bound by itself plus three times its compression by $Q_f$. Expanding at most twice leaves a sum of compressions by products $U$ of disjoint special factors, with total scalar coefficients at most $4^2 = 16$. Every ordinary internal edge $f \ne e$ has at least one endpoint in $S \setminus \{u, v\}$ traced out by $E_e$, so $E_e(H_f) \le 10p I$. Write $U = Q_1 Q_2$ (with $Q_2 = I$ if only one special edge is present), so $I - U = D_1 + Q_1 D_2$ where $D_r = H_r + B_r$. Using $U H_f U \le 2 H_f + 2(I - U) H_f (I - U)$ and splitting $I - U$ into its four terms $H_1, B_1, Q_1 H_2, Q_1 B_2$ before applying Cauchy--Schwarz gives
+\begin{align*}
+\|E_e(U H_f U)\|
+\le 20p + 8\bigl(&\|E_e(H_1 H_f H_1)\| + \|E_e(B_1 H_f B_1)\| \\
+&+ \|E_e(Q_1 H_2 H_f H_2 Q_1)\| + \|E_e(Q_1 B_2 H_f B_2 Q_1)\|\bigr).
+\end{align*}
+Since $H_f \le m I$ and $H_r^2 \le H_r$ has $E_e$-slice at most $10p I$ while $B_r^2 \le s^2 I$, each $H_r$ term costs at most $10 m p$ (in fact $10p$ using $\|H_f\| \le 1$ and $E_e(H_r H_f H_r) \le E_e(H_r^2) \le 10p I$) and each $B_r$ term costs at most $m s^2 \le b$. Thus $\|E_e(U H_f U)\| \le 20p + 8(20p + 2b) \le 196b \le 500b$. Collecting the geometric sum over at most three ordinary internal edges gives
+\[
+16\bigl[6^3 \cdot 8 \cdot 10^6 + 8(1 + 6 + 36) \cdot 500\bigr] b < 10^{11} b,
+\]
+proving~\eqref{eq:local-comparison}. Moreover, in $\cG - u - v$ the at most two partner vertices in $S \setminus \{u, v\}$ have only ordinary incident edges, so~\eqref{eq:special-Z-ratio} (with $s = 0$ on those vertices) gives $0 \le Z_O - Z_{R_e} \le 40 b Z_O$.
+
+Now apply~\eqref{eq:local-comparison} to $L = I - A_{R_e}^{1/2} X_{\cG - e} A_{R_e}^{1/2}$ in~\eqref{eq:special-insert}. Since $E_e(P) = \alpha I + O(3\eta)$ with $\eta \le 10^6 b$, we have
+\[
+\left\|\frac{E_e(X_{R_e}^{1/2} L X_{R_e}^{1/2})}{Z_{R_e}} - (1 - \alpha) I\right\| \le 3 \cdot 10^{11} b.
+\]
+The second term inside the square bracket of~\eqref{eq:special-insert} satisfies $0 \le L\sqrt{D_e}(I - \sqrt{D_e}L\sqrt{D_e})^{-1}\sqrt{D_e}L \le 2 \min(1, m) L^2$ (since $\|D_e\| \le \min(1, m)$), so~\eqref{eq:L-second-moment} bounds its normalized slice by $2 \min(1, m) \cdot 10^9(b + s^2) \le 4 \cdot 10^9 b$ (using $m s^2 \le b$). Comparing against the scalar substitution $C = \alpha I$ in~\eqref{eq:special-insert}, whose left-hand side is $(\alpha^{-1} I + T_e)^{-1} = \alpha Q_e^0$ and whose scalar second term costs at most $2(1 - \alpha)^2 m \le 2(4s)^2 m \le 32b$, every discrepancy is sandwiched by $Q_e(\cdot)Q_e$. Because $Q_e^2 \le Q_e \le Q_e^0$ and $\alpha \ge (1 - 2s)^2 \ge 1/2$, this turns the absolute bound into the relative bound~\eqref{eq:ordinary-edge-marginal}, uniformly even as $Q_e^0$ approaches singularity.
+\end{proof}
+
+\subsection{Exact repair by convex separation}\label{sec:convex-repair}
+
+\begin{proposition}[Bounded-degree extension for $n\lambda \le 1$]\label{prop:degree-n}
+Let $\cG = (V, E)$ be a finite simple graph of maximum degree at most $n \ge 1$ with $n\lambda \le 1$. If $\varepsilon \le p = 10^{-30}\lambda n^{-3/2}$, then the prescribed pair marginals admit an exact global extension.
+\end{proposition}
+
+\begin{proof}
+Work in the whitened coordinates $Y_e = (\rho_e^0)^{-1/2} \rho_e (\rho_e^0)^{-1/2}$ of Lemma~\ref{lem:slice-calculus}(v), and assume first that every $Y_e > 0$ is strictly positive definite. Set $r_0 := 10^{14} b$. Let $\cW$ be the real linear space of Hermitian tuples $U = (U_e)_{e \in E}$ having consistent single-site reductions $E_i(U_e) = U_i$ across all incident edges and zero product expectation $\tau(U_e) = 0$, equipped with the weighted norm $\|U\|_Y := \max_{e \in E} \|Y_e^{-1/2} U_e Y_e^{-1/2}\|$.
+
+Take any $U \in \cW$ with $\|U\|_Y \le r_0$, so $-r_0 Y_e \le U_e \le r_0 Y_e$ and hence $\|U_i\| \le r_0$. Define $M_i := I + U_i > 0$, $M_e := M_u \otimes M_v$, and switch to modified single-site densities $\sigma_i := M_i^{1/2} \rho_i M_i^{1/2}$. Since $\tau(U_i) = 0$ and $r_0 \le 10^{-16}$, each $\sigma_i$ is a trace-one density with spectral floor $\sigma_i \ge (\lambda/2) I_i$. In the $\sigma$-weighted slice coordinates (denoted $E_S^\sigma$), set
+\[
+P_e := M_e^{-1/2}(Y_e + U_e) M_e^{-1/2},
+\qquad
+Q_e^0 := \bigl(I + M_e^{1/2}[(1 + p)Y_e^{-1} - I] M_e^{1/2}\bigr)^{-1}.
+\]
+Cancellation on the discarded leg gives $E_i^\sigma(P_e) = I_i$. We verify
+\begin{equation}\label{eq:sec6-base}
+E_i^\sigma(I - Q_e^0) \le 4p I_i, \qquad
+(1 - 10 r_0) Q_e^0 \le P_e \le (1 + 10 r_0) Q_e^0.
+\end{equation}
+For the first bound, write $T := (1 + p)Y_e^{-1} - I \ge 0$. Using $I - (I + A A^*)^{-1} = A(I + A^* A)^{-1} A^*$ and $M_e \ge (1 - r_0)^2 I$, we have $I - Q_e^0 \le (1 - r_0)^{-2} M_e^{1/2} D M_e^{1/2}$ where $D := I - Y_e/(1 + p) \ge 0$. When computing $E_i^\sigma(M_e^{1/2} D M_e^{1/2})$, the discarded density inside the congruence is $M_j \rho_j M_j$; by the triangle inequality on a purified input, $\|E_i^\sigma(M_e^{1/2} D M_e^{1/2})\| \le (1 + r_0)(\sqrt{p} + r_0\sqrt{\|D\|})^2$. Since $\|D\| \le \min(1, p/\lambda^2)$ and $r_0 / \lambda \le 10^{-16}$, this yields $E_i^\sigma(I - Q_e^0) \le 4p I_i$. For the second bound, since $M_e^{1/2} P_e M_e^{1/2} = Y_e + U_e$, we have $(M_e^{1/2} Q_e^0 M_e^{1/2})^{-1} = (1 + p) Y_e^{-1} + M_e^{-1} - I$; conjugating by $Y_e^{1/2}$ differs from $I$ by at most $p + 4r_0$, and inverting and comparing with $Y_e + U_e$ gives~\eqref{eq:sec6-base}.
+
+Greedily edge-color $\cG$ with $q := 2n$ colors (allowing empty color classes), since every edge is incident to at most $2(n - 1)$ others. For each color $c \in \{1, \dots, q\}$, let $F_c$ be its matching. For $j \in F_c$, put
+\[
+P_j^* := Q_j^0 + q(P_j - Q_j^0), \qquad
+\alpha_j := (1 + 10 q r_0)^{-1}, \qquad
+Q_j := \alpha_j P_j^*.
+\]
+By~\eqref{eq:sec6-base}, $0 < Q_j \le Q_j^0$ and $Q_j^0 - Q_j \le 20 q r_0 I \le s I$ (since $20 q r_0 = 4 \cdot 10^{-15}\sqrt{n}\,\lambda \le s$). Thus~\eqref{eq:special-hyp} holds on $F_c$ with $H_j = I - Q_j^0$ and $B_j = Q_j^0 - Q_j$, and both $\sigma$-singles of $Q_j$ lie within $4qp \le 8b$ of $\alpha_j I$. On every ordinary edge $e \notin F_c$, set $T_e := ((Q_e^0)^{-1} - I)/\alpha$ as in Proposition~\ref{prop:local-marginal}(b); then $I - Q_e \le \alpha^{-1}(I - Q_e^0) \le 2(I - Q_e^0)$, so~\eqref{eq:special-hyp} holds with $B_e = 0$.
+
+For each color $c$, normalize $X_{\cG}^{(c)}$ by its $\sigma$-product expectation $\tau^\sigma(X_{\cG}^{(c)})$. By Proposition~\ref{prop:local-marginal} and comparison of denominators (each ideal trace differs from $1$ by at most $8b$), the resulting $\sigma$-slices lie between $(1 \pm 4 \cdot 10^{12} b)$ times $P_e^*$ on $F_c$ and times $Q_e^0$ elsewhere. Averaging uniformly over the $q$ colors produces an exact ideal tuple $q^{-1}[P_e^* + (q - 1) Q_e^0] = P_e$, with relative error at most $4 \cdot 10^{12} b$. Lifting back by $\bigotimes_i M_i^{1/2}$ and returning to the original $\rho$-weighted coordinates yields a compatible normalized tuple $Y + U + V$ with $V \in \cW$ and $\|V\|_Y \le 5 \cdot 10^{12} b$.
+
+The set $\mathcal{K}$ of compatible normalized tuples is compact and convex in finite dimension. If $Y \notin \mathcal{K}$, the nearest point to $Y$ in any Euclidean norm yields a linear functional $\varphi \in \cW^*$ with $\varphi(W - Y) < 0$ for all $W \in \mathcal{K}$. Choose $U \in \cW$ with $\|U\|_Y = r_0$ maximizing $\varphi(U) = r_0 \|\varphi\|_Y^*$. Then the compatible tuple $Y + U + V \in \mathcal{K}$ constructed above satisfies
+\[
+\varphi(U + V) \ge (r_0 - 5 \cdot 10^{12} b)\|\varphi\|_Y^* > 0,
+\]
+a contradiction. Thus $Y \in \mathcal{K}$. For singular data, replace $Y_e$ by $(1 - t)Y_e + t I$ for $t \in (0, 1]$ and pass to a convergent subsequence of global density matrices as $t \downarrow 0$.
+\end{proof}
+
+\subsection{Sharpened degree splitting and completion of the first branch}\label{sec:degree-split}
+
+We now remove the hypothesis $n\lambda \le 1$ by optimizing the degree-class threshold $n$ using a sharper positivity bound.
+
+\begin{lemma}[Dimension-aware positivity floor]\label{lem:dim-positivity}
+For any $B \ge 0$ on $\cH_u \otimes \cH_v$, $B \le d_u I_u \otimes \Tr_u B$. In particular, if $Y_e$ is Hermitian with unit weighted singles and $Y_e \le (1 + x)I_e$, then $D_e := (1 + x)I_e - Y_e \ge 0$ satisfies
+\begin{equation}\label{eq:dim-pos}
+\|D_e\| \le \frac{\min(d_u, d_v)}{\lambda}\, x,
+\qquad
+Y_e \ge \left(1 - x\left(\frac{\min(d_u, d_v)}{\lambda} - 1\right)\right) I_e.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For any vector $\xi = \sum_{j=1}^{d_u} |j\rangle_u \otimes \xi_j$, applying Cauchy--Schwarz to $y_j = B^{1/2}(|j\rangle_u \otimes \xi_j)$ gives $\langle\xi, B\xi\rangle = \|\sum_j y_j\|^2 \le d_u \sum_j \langle\xi_j, B_{jj} \xi_j\rangle \le d_u \sum_j \langle\xi_j, (\Tr_u B)\xi_j\rangle = d_u \langle\xi, (I_u \otimes \Tr_u B)\xi\rangle$. Applying this to $B = D_e$ together with Lemma~\ref{lem:overlap} ($\|\Tr_u D_e\| \le x/\lambda$) and symmetry between $u$ and $v$ yields~\eqref{eq:dim-pos}.
+\end{proof}
+
+\begin{proof}[Proof of the $10^{-32}$ branch of Theorem~\ref{thm:main} (finite graphs)]
+Let $d := \max_{uv \in E} \min(d_u, d_v) \ge 2$, so $d \le 1/\lambda$. Put
+\[
+n := \min\bigl(\Delta,\, \lceil d^{2/3}\rceil\bigr).
+\]
+Because $d \ge 2$ is an integer, $\lceil d^{2/3}\rceil \le d \le 1/\lambda$, so $n\lambda \le 1$ automatically. If $\Delta \le n$, then $\Delta \le \lceil d^{2/3}\rceil$, so $\Delta\lambda \le 1$ and $\sqrt{\Delta} \le \sqrt{2}\, d^{1/3}$. Hence~\eqref{eq:thm1-prime} gives $\varepsilon \le \sqrt{2}\cdot 10^{-32}\lambda\Delta^{-3/2} < 10^{-30}\lambda n^{-3/2}$ with $n = \Delta$, and Proposition~\ref{prop:degree-n} applies directly.
+
+Suppose instead $\Delta > n = \lceil d^{2/3}\rceil$. Assign to each vertex $v \in V$ an independent uniformly random color from $l := \lceil 8\Delta / n\rceil$ colors, and delete every vertex that has strictly more than $n$ neighbors of its own color. Each surviving color class induces a subgraph of maximum degree at most $n$. Conditioned on an edge $e = uv$ being monochromatic, each endpoint has at most $\Delta - 1$ other neighbors, so its expected number of other monochromatic neighbors is at most $(\Delta - 1)/l < n/8$. By Markov's inequality, each endpoint is deleted with conditional probability at most $1/8$, so both endpoints survive with conditional probability at least $3/4$. Thus the probability $p_e$ that $e$ is monochromatic and both endpoints survive satisfies
+\[
+p_e \ge \frac{3}{4l} \ge \frac{n}{12\Delta}.
+\]
+(Note that $8\Delta/n \ge 8$, so $l \le 9\Delta/n$ and $3/(4l) \ge n/(12\Delta)$.)
+
+On every surviving monochromatic edge $e$, prescribe the amplified matrix $Y_e' := I + (Y_e - I)/p_e$. Its weighted singles are $I$, and its excess is $x_e := \varepsilon / p_e \le 12\Delta\varepsilon / n$. Because $\sqrt{n} = \sqrt{\lceil d^{2/3}\rceil} \le \sqrt{2}\, d^{1/3}$ for all integers $d \ge 2$, the hypothesis~\eqref{eq:thm1-prime} gives
+\[
+x_e \le \frac{12\Delta}{n} \cdot \frac{10^{-32}\lambda}{\Delta d^{1/3}}
+\le \frac{12\sqrt{2}\cdot 10^{-32}\lambda}{n^{3/2}}
+< 10^{-30}\lambda n^{-3/2}.
+\]
+For positivity of $Y_e'$, Lemma~\ref{lem:dim-positivity} requires only $x_e(d/\lambda - 1) \le 1$, which holds immediately because $n^{3/2} \ge d$ implies $x_e d / \lambda < 10^{-30} d / n^{3/2} \le 10^{-30} < 1$. Applying Proposition~\ref{prop:degree-n} independently to each surviving color class (and taking independent single-site states on deleted vertices), every non-surviving or bichromatic edge receives the product marginal $I$. Averaging over the random vertex coloring reproduces $p_e Y_e' + (1 - p_e)I = Y_e$ on every edge $e \in E$. The infinite-graph extension follows from the weak* compactness step in Section~\ref{sec:infinite-graphs}.
+\end{proof}
+
+\section{Reduced-Heap Cluster Expansion, Theorem~\ref{thm:qll}(b), and the \texorpdfstring{$\Delta^{-2}$}{Cluster-Expansion} Proof of Theorem~\ref{thm:main}}\label{sec:cluster}
+
+We now give the second, independent proof of Theorem~\ref{thm:main} at the larger prefactor $10^{-17}\lambda/\Delta^2$, together with the finite-volume absolute cluster expansion Theorem~\ref{thm:qll}(b) and the weak* compactness extension to infinite graphs.
+
+\subsection{Weighted Bernoulli rounding and majorant}\label{sec:rounding}
+
+Let $\cG = (V, E)$ be a finite simple graph of maximum degree $\Delta \ge 1$ with whitened data $0 \le Y_e \le (1 + \varepsilon)I_e$ and $E_u(Y_e) = I_u$, $E_v(Y_e) = I_v$. Put $\delta := 1/64$ and $D_e := (1 + \varepsilon)I_e - Y_e \ge 0$, whose one-site slices equal $\varepsilon I$. Let $L_e := \one_{[0, 1 - \delta)}(Y_e)$ be the low spectral projection of $Y_e$ and $T_e := I_e - L_e$. Since $D_e \ge \delta L_e$, both one-site slices of $L_e$ satisfy $E_i(L_e) \le h I_i$ where $h := 64\varepsilon$.
+
+\begin{lemma}[Weighted Bernoulli rounding]\label{lem:rounding}
+If $h < 1/144$, then for each edge $e \in E$ there exists a finite probability distribution over Hermitian operators $Z_e$ and orthogonal projections $P_e \le L_e$ (with $Q_e := I_e - P_e$) such that every realization satisfies
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em,itemsep=1pt]
+\item $E_u(Z_e) = I_u$, $E_v(Z_e) = I_v$, $Z_e = Q_e Z_e Q_e$, and $\E[Z_e] = Y_e$;
+\item on $\ran Q_e$, the spectrum of $Z_e$ lies in $[1 - \delta - 6h,\, 1 + c']$ where $c' := \varepsilon + 6h$;
+\item letting $K_e := Q_e - Z_e^{1/2}$ and $M_e := P_e + D_e T_e + 2c' Q_e$, we have $0 \le M_e \le I_e$, $P_e K_e = K_e P_e = 0$, $\|K_e\| \le \kappa := \delta + 6h$, $-M_e \le K_e \le M_e$, and both one-site slices of $M_e$ are bounded by $h_1 I$ where $h_1 := 835\varepsilon$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+In an eigenbasis of $Y_e$, replace each eigenvalue $\mu < 1 - \delta$ independently by a $\{0, 1\}$ Bernoulli variable of mean $\mu$, leaving eigenvalues $\ge 1 - \delta$ untouched. Call the resulting random matrix $B_e$, and let $P_e \le L_e$ project onto the eigenvalues rounded to $0$. Then $\E[B_e] = Y_e$ and $-L_e \le B_e - Y_e \le L_e$, so the slice errors of $B_e - Y_e$ have norm at most $h$.
+
+To restore exact unit slices inside $T_e$, let $\cW_e$ be the real Banach space of Hermitian pairs $(U, V)$ on $\cH_u \times \cH_v$ having equal \emph{weighted} mean $t = \tau(U) = \tau(V)$, under $\|(U, V)\| = \max(\|U\|, \|V\|)$, and put $\cA(W) := (E_u(W), E_v(W))$. The map $J(U, V) := U \otimes I_v + I_u \otimes V - t I_e$ satisfies $\cA J = I$ and $\|J\| \le 3$. Using $X - T_e X T_e = L_e X + T_e X L_e$ and Lemma~\ref{lem:slice-calculus}(iv), the real-linear operator $R := \cA(T_e J(\cdot) T_e)$ on $\cW_e$ satisfies $\|R - I\| \le 2\sqrt{h}\,\|J\| \le 6\sqrt{h} < 1/2$, so $R^{-1}$ exists by Banach-space Neumann series with $\|R^{-1}\| \le 2$ (without requiring Hilbert--Schmidt self-adjointness). Set $C_e := T_e J R^{-1} \cA(Y_e - B_e) T_e$ and $Z_e := B_e + C_e$. Then $\|C_e\| \le 6h$, $\E[C_e] = 0$ by linearity, $Z_e = Q_e Z_e Q_e$, and $\cA(Z_e) = (I_u, I_v)$.
+
+For~(iii), note that $1 - \sqrt{z} \le 1 - z + c'$ for $z \in (0, 1 + c']$ (for $z \le 1$, $z - \sqrt{z} \le 0$; for $z > 1$, $z - \sqrt{z} \le z - 1 \le c'$) and $\sqrt{z} - 1 \le c'$. On $\ran T_e$, functional calculus followed by order comparison gives
+\[
+-c' T_e \le K_e|_{T_e} \le T_e - Z_e|_{T_e} + c' T_e
+= D_e T_e - \varepsilon T_e - C_e + c' T_e \le D_e T_e + 2c' T_e,
+\]
+without assuming commutation between $C_e$ and $D_e$. On $\ran(L_e - P_e)$ we have $Z_e = I$ so $K_e = 0$, while $M_e = 2c' I$; on $\ran P_e$ we have $K_e = 0$ and $M_e = I$. Since $0 \le D_e T_e \le (\delta + \varepsilon)T_e$ and $\delta + \varepsilon + 2c' < 1$, we obtain $0 \le M_e \le I_e$, $-M_e \le K_e \le M_e$, and $\|K_e\| \le \delta + 6h$. Finally, the one-site slices of $M_e$ are bounded by $h + \varepsilon + 2(\varepsilon + 6h) = (64 + 1 + 770)\varepsilon = 835\varepsilon = h_1$.
+\end{proof}
+
+Because $-M_e \le K_e \le M_e$ and $0 \le P_e \le M_e$, inverting $M_e^{1/2}$ on its support shows that both $P_e$ and $K_e$ have the form $M_e^{1/2} C M_e^{1/2}$ with $\|C\| \le 1$. Set
+\[
+\eta := \frac{h_1}{\lambda}, \qquad \theta := \sqrt{\eta}.
+\]
+By Lemma~\ref{lem:rounding}(i), it suffices to construct a global extension for each deterministic realization $(Z_e, P_e)_{e \in E}$ and then average over the finitely many realizations.
+
+\subsection{Nonlinear ansatz and eight-block typed heaps}\label{sec:ansatz}
+
+Fix a realization $(Z_e, P_e)$ with $Q_e = I_e - P_e$ and $G$ the orthogonal projection onto $\bigcap_{e \in E} \ker P_e$. Let $\cV$ be the real Banach space of Hermitian tuples $U = (U_e)_{e \in E}$ satisfying $U_e = Q_e U_e Q_e$, consistent single-site slices $E_v(U_e) = U_v$, and zero weighted trace $\tau(U_e) = 0$, equipped with $\|U\| := \max_{e \in E} \|U_e\|$. Put $U_e^\circ := U_e - U_u \otimes I_v - I_u \otimes U_v$; then $E_u(U_e^\circ) = E_v(U_e^\circ) = 0$, $\|U_v\| \le \|U\|$, and $\|U_e^\circ\| \le 3\|U\|$. Fixing arbitrary total orders on $E$ and $V$, define for $U \in \cV$
+\begin{equation}\label{eq:ansatz}
+A(U) := \prod_{e \in E}(I - K_e) \cdot \prod_{e \in E}\bigl(I + \tfrac{1}{2} U_e^\circ\bigr) \cdot \prod_{v \in V}\bigl(I + \tfrac{1}{2} U_v\bigr),
+\qquad
+X(U) := G\, A(U) A(U)^* G \ge 0,
+\end{equation}
+and $F_e(U) := E_e(X(U)) / \tau(X(U))$. Because $G \le Q_e$ and all slices come from a single global positive operator normalized by $\tau(X(U))$, the tuple $F(U) - Z$ lies in $\cV$ whenever $\tau(X(U)) > 0$. We will solve $F(U) = Z$ in the ball $\|U\| \le r$ by contraction mapping.
+
+Once absolute operator-norm convergence of~\eqref{eq:G-heap-series} is established (Lemma~\ref{lem:opnorm-conv} below), expanding both copies of $G$ in $X(U)$ and multiplying out the finite products in $A(U)$ and $A(U)^*$ expresses $X(U)$ as an absolutely convergent sum over \emph{admissible typed heaps} formed by concatenating eight ordered blocks from left to right:
+\begin{equation}\label{eq:eight-blocks}
+P_L, \quad K_L, \quad U_L^\circ, \quad U_L^v, \quad U_R^v, \quad U_R^\circ, \quad K_R, \quad P_R.
+\end{equation}
+Here $P_L$ and $P_R$ are reduced heaps in the edge projections (with $P_R$ using the reversed order, which preserves reducedness), while each of the remaining six blocks selects a subset of one fixed list (carrying signs and factors of $1/2$). Attaching the block tag to each letter yields an injective map from choices of the eight blocks into typed heaps: projecting a typed heap back to each block uniquely recovers both reduced heaps and every selected subset. Note that occurrences on opposite sides carry distinct tags, so $P_L$ and $P_R$ are never reduced across the center. At any vertex $v \in V$, there are at most $2(3\deg(v) + 1) \le 6\Delta + 2 \le 8\Delta$ distinct typed letters touching $v$.
+
+Furthermore, the admissible class is closed under connected-component decomposition of the occurrence overlap graph: restricting an admissible heap to a union of whole connected components preserves reducedness in $P_L$ and $P_R$ (any blocker sharing a site lies in the same component), and conversely any family of admissible connected heaps on pairwise vertex-disjoint supports combines uniquely into a single admissible heap by taking the union in each fixed list and interleaving disjoint factors. Because disjoint components act on disjoint tensor factors, $\tau$ factorizes multiplicatively over connected components, yielding a polymer partition function with no commutation assumption inside components.
+
+\subsection{Combinatorial counting lemmas}\label{sec:counting}
+
+\begin{lemma}[Connected and edge-touching typed heaps]\label{lem:heap-count}
+At most $\tfrac{1}{4}(136\Delta)^n$ connected typed heaps of length $n \ge 1$ cover a given vertex $v \in V$. At most $(136\Delta)^n$ typed heaps of length $n \ge 1$ have every connected component meeting a given edge $e \in E$.
+\end{lemma}
+
+\begin{proof}
+A \emph{pyramid} is a nonempty typed heap with a unique maximal (top) occurrence. Let $T(z)$ be the formal power series whose $z^n$-coefficient is the maximum over all typed letters $x$ of the number of $n$-letter pyramids with top $x$. Deleting the top occurrence $x$ leaves a set of new maximal occurrences that are pairwise independent and each dependent on $x$; at most $2(8\Delta) = 16\Delta$ distinct typed letters share a vertex with $x$ (including $x$ itself). Ordering these new maxima by a fixed label order and peeling off their principal down-sets sequentially decomposes the pyramid uniquely into $x$ plus a subset of pyramids with distinct tops among those $16\Delta$ labels. Hence $T(z) \preceq z(1 + T(z))^{16\Delta}$ coefficientwise. By induction on the degree of truncation, $T(z) \le e z$ whenever $16 e \Delta z \le 1$, since $(1 + e z)^{16\Delta} \le \exp(16 e \Delta z) \le e$.
+
+Now let $W(z)$ majorize the generating series of nonempty connected typed heaps covering a vertex $v$. Removing the principal down-set $\Pi$ of the highest occurrence at $v$ (there are at most $8\Delta$ choices for its label) leaves connected components with pairwise disjoint vertex supports, each meeting the vertex support of $\Pi$ by connectivity. Assign each component to the least vertex of $\Pi$ it touches; distinct components receive distinct slots. An $m$-letter pyramid covers at most $m + 1 \le 2m$ vertices (even allowing vertex letters), so every vertex of $\Pi$ may host at most one component from $W$, giving
+\[
+W(z) \preceq 8\Delta\, T\bigl(z(1 + W(z))^2\bigr).
+\]
+At $z_0 := (136\Delta)^{-1}$, checking $16 e (5/4)^2 / 136 < 1$ and $8 e (5/4)^2 / 136 < 1/4$ inductively on degree truncations proves $W(z_0) \le 1/4$, which yields the first bound. For an edge $e = uv$, assign each component touching $e$ to its first touched endpoint in $\{u, v\}$; the nonempty generating series is bounded by $(1 + W(z_0))^2 - 1 \le 9/16 < 1$, proving the second bound.
+\end{proof}
+
+\begin{lemma}[Non-tree typed heaps]\label{lem:nontree-count}
+Fix a root edge $e = uv$ (respectively a root vertex $v$), and consider typed heaps of length $n \ge 2$ whose every component meets the root. Form the augmented multigraph by adjoining the root vertices to the letter support (retaining loops and parallel edges) and, for an edge root, contracting $u$ and $v$ to a single root vertex. Call a heap a \emph{tree word} if it has no vertex letters and its augmented multigraph is a tree on $n$ edges. Write $p_0 := 94.5 = 189/2$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=1pt]
+\item For an edge root $e$, at most $p_0 \, 2^n (136\Delta)^{n-1}$ typed heaps of length $n \ge 2$ are not tree words.
+\item For a vertex root $v$, at most $\tfrac{1}{4} p_0 \, 2^n (136\Delta)^{n-1}$ connected typed heaps of length $n \ge 2$ covering $v$ are not tree words, and each such heap covers at most $n$ vertices.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+In a non-tree heap, the augmented multigraph contains either a vertex letter, a loop, or an edge outside a spanning tree. Deterministically delete one such occurrence; the remaining $(n - 1)$-letter typed heap still has every component meeting the root and preserves the augmented vertex set (of size at most $n + 1$ for an edge root and at most $n$ for a vertex root, because the deleted occurrence contributed no new vertex). Count the remainder among \emph{all} typed heaps (since deletion could make a $P$-block reducible) using Lemma~\ref{lem:heap-count}, giving at most $(136\Delta)^{n-1}$ choices for an edge root and $\tfrac{1}{4}(136\Delta)^{n-1}$ for a vertex root.
+
+Because a heap is uniquely determined by the ordered occurrence lists at every vertex, the deleted occurrence is specified by its type, its endpoint(s) among the at most $n + 1$ available original vertices, and its insertion gap(s) among the at most $n$ gaps at each endpoint. There are $6$ edge-letter types and $2$ vertex-letter types, giving at most
+\[
+6\binom{n + 1}{2} n^2 + 2(n + 1)n \le 4 n^3 (n + 1)
+\]
+restoration choices. Setting $b_n := 4 n^3(n + 1)/2^n$, the ratio $b_{n+1}/b_n = (n + 1)^2(n + 2)/(2n^3)$ crosses $1$ strictly between $n = 5$ and $n = 6$, so $\max_{n \ge 2} b_n = b_6 = 94.5 = p_0$.
+\end{proof}
+
+\subsection{Operator bounds with positive majorant layers and operator-norm convergence}\label{sec:op-bounds}
+
+For an edge slice $S = e$, sandwich every word $w$ by $Q_e (\cdot) Q_e$. Apply the following deterministic \emph{stripping protocol}: only $P_e$ and $K_e$ letters are stripped ($U$ letters stay in the core); repeatedly move any minimal or maximal $P_e$ or $K_e$ occurrence supported on the exact edge $e$ to its exposed end by disjoint swaps (breaking ties left-first), stopping at incident blockers. Any exposed $P_e$ annihilates the word since $Q_e P_e = P_e Q_e = 0$. Any exposed $K_e$ pulls outside $E_e$ by the bimodule property (commuting with $Q_e$) at operator-norm cost $\|K_e\| \le \kappa$. Never strip a blocked interior $K_e$. Call the remaining core \emph{stripped}. Because there are only two typed $K_e$ letters ($K_L$ and $K_R$ on $e$), recording for each whether it was absent from the removed list, stripped left, or stripped right fixes the exposed order at each end; hence summing over all stripping patterns around a given stripped core costs at most a factor $(1 + 2\kappa)^2$. Moreover, removed letters sit on $e$, so the vertex support $e \cup V(w)$ and partition quotient are unchanged. For the scalar slice $S = \emptyset$, no stripping is performed.
+
+\begin{lemma}[Positive-majorant layer bound]\label{lem:word-bound}
+Let $w$ be an admissible typed heap (stripped when $S = e$; for $S = \emptyset$ unstripped) containing $n$ letters of type $P$ or $K$, and $U$-letters $u_j$. Then
+\begin{equation}\label{eq:word-bound}
+\|E_S(w)\| \le \theta^n \prod_j \|u_j\|.
+\end{equation}
+If $w$ contains no $U$-letters and $n \ge 1$, then~\eqref{eq:word-bound} sharpens to
+\begin{equation}\label{eq:word-bound-noU}
+\|E_S(w)\| \le h_1 \theta^{\max(n - 2, 0)}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Consider the left $P_L, K_L$ subword $w_L$ (if nonempty). Ignoring the $P/K$ type distinction, $w_L$ is reduced unless it vanishes identically: two consecutive $P_f$ violate reducedness of $P_L$, two $K_f$ cannot occur in $K_L$, and adjacent $P_f K_f = 0$. Peel $w_L$ iteratively from the left into maximal matchings of minimal occurrences $V_1, V_2, \dots, V_k$. Each $V_i$ is a matching, every occurrence in $V_{i+1}$ shares a vertex with some occurrence in $V_i$, and the same edge cannot appear in consecutive layers (else it would be reducible). Because $K_f$ can be indefinite, we do \emph{not} take a square root of $K_f$; instead, using Lemma~\ref{lem:rounding}(iii) and site disjointness inside each matching $V_i$, factor each layer through its positive majorant
+\[
+B_i := \prod_{f \in V_i} M_f^{1/2} \ge 0,
+\qquad
+\prod_{f \in V_i} W_f = B_i C_i B_i, \qquad \|C_i\| \le 1,
+\]
+where $W_f \in \{-P_f, -K_f\}$ is the actual signed operator. Notice that in
+\[
+w_L = B_1 C_1 (B_1 B_2) C_2 (B_2 B_3) \cdots C_k B_k,
+\]
+there is \emph{no} contraction $C_i$ intervening between $B_i$ and $B_{i+1}$.
+
+To bound $\|B_i B_{i+1}\|$, form the bipartite incidence graph between the edges of $V_i$ and $V_{i+1}$ (joining $f \in V_i$ and $g \in V_{i+1}$ if $|f \cap g| = 1$). Every vertex of this bipartite graph has degree at most $2$ (one possible opposite edge at each endpoint in $\cG$), and every vertex of $V_{i+1}$ has degree at least $1$. Deleting isolated vertices of $V_i$, each connected component is a path on $m \ge 2$ vertices or an even cycle on $m = 2b$ vertices ($b \ge 2$, since parallel incidence edges would mean the same edge of $\cG$ in both layers). Let $b$ denote the number of $V_{i+1}$-vertices in a component. An \emph{induced matching} in this bipartite graph corresponds to pairs $(f, g)$ whose three-vertex unions in $\cG$ are pairwise vertex-disjoint:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+\item On a path of $m \ge 2$ vertices, taking edges at positions $1, 4, 7, \dots \le m - 1$ gives an induced matching of size $\lfloor (m + 1)/3\rfloor$. For $b = 1$ this is at least $1 > 1/2$; for $b \ge 2$ we have $m \ge 2b - 1$, giving at least $\lfloor 2b/3\rfloor \ge b/2$.
+\item On an even cycle of $m = 2b$ vertices ($b \ge 2$), taking edges at positions $1, 4, \dots, 1 + 3(\lfloor 2b/3\rfloor - 1)$ leaves a wraparound gap of at least $3$, giving an induced matching of size $\lfloor 2b/3\rfloor \ge b/2$ (for $b = 2j$, $\lfloor 4j/3\rfloor \ge j$; for $b = 2j + 1$ with $j \ge 1$, $4j + 2 \ge 3(j + 1)$).
+\end{itemize}
+Summing over components gives an induced matching of size at least $|V_{i+1}|/2$. Moving all unselected factors of $B_i$ to the far left and all unselected factors of $B_{i+1}$ to the far right (using only commutativity within each matching) and dropping these exterior contractions leaves a tensor product of at least $|V_{i+1}|/2$ disjoint single-vertex overlaps. Lemma~\ref{lem:overlap} therefore gives
+\begin{equation}\label{eq:layer-overlap}
+\|B_i B_{i+1}\| \le \eta^{|V_{i+1}|/2} = \theta^{|V_{i+1}|}.
+\end{equation}
+
+Now write $E_S(Y) = J_S^* Y J_S$ using the purification isometry $J_S$ of $\rho_{V \setminus S}^0$. For the first layer $V_1$, no edge of $V_1$ equals $e$ (after stripping when $S = e$, and trivially when $S = \emptyset$), so every factor of $B_1^2 = \prod_{f \in V_1} M_f$ has at least one vertex discarded by $E_S$. By product structure across disjoint edges,
+\begin{equation}\label{eq:first-layer-slice}
+\|J_S^* B_1\|^2 = \|E_S(B_1^2)\| \le h_1^{|V_1|} \le \theta^{2|V_1|},
+\end{equation}
+since $h_1 = \lambda\eta \le \eta = \theta^2$. Treating the right $K_R, P_R$ subword symmetrically from the right and bounding the middle $U$-letters by $\prod_j \|u_j\|$ proves~\eqref{eq:word-bound}.
+
+When there are no $U$-letters and $n \ge 1$: if both $w_L$ and $w_R$ are nonempty, retain one factor $\sqrt{h_1}$ from~\eqref{eq:first-layer-slice} on each end (instead of $\theta$), obtaining $h_1 \theta^{n-2}$. If only one side (say $w_L$) is nonempty and $k \ge 2$, the final factor $B_k$ touches $J_S$ on the right and its edges are terminal (hence none equals $e$), supplying another factor $\sqrt{h_1}$ without disturbing the preceding overlap and giving $h_1 \theta^{n-1}$. If $k = 1$, integrating the disjoint edges of $V_1$ directly gives $\|E_S(w)\| \le h_1^n \le h_1 \theta^{\max(n - 2, 0)}$.
+\end{proof}
+
+\begin{lemma}[Absolute operator-norm convergence of $G$]\label{lem:opnorm-conv}
+In finite volume, if $\Delta\theta \le 10^{-7}$, then the reduced-heap series $\sum_{w \text{ reduced}} (-t)^{|w|} P_w$ converges absolutely in operator norm for $|t| \le (136 \cdot 10^{-7})^{-1} > 73529$. In particular,~\eqref{eq:G-heap-series} holds, and termwise multiplication in $X(U) = G A(U) A(U)^* G$ is justified.
+\end{lemma}
+
+\begin{proof}
+For a single reduced $P$-heap $w$ of length $n$, apply the layer decomposition of Lemma~\ref{lem:word-bound} without slicing, bounding $\|B_1\| \le 1$ and using~\eqref{eq:layer-overlap} on all subsequent layers:
+\[
+\|P_w\| \le \theta^{n - |V_1|} \le \theta^{n - \lfloor |V|/2\rfloor},
+\]
+since the first matching $V_1$ has size at most $\lfloor |V|/2\rfloor$. (If $h_1 = 0$, faithfulness forces $P_e = 0$.) Meanwhile, assigning each connected component of an arbitrary reduced heap in $\cG$ to its least vertex shows that the generating series of all reduced heaps at $z_0 = (136\Delta)^{-1}$ is bounded by $(1 + W(z_0))^{|V|} \le (5/4)^{|V|}$ by Lemma~\ref{lem:heap-count}. Hence $\sum_w |t|^{|w|} \|P_w\| \le \theta^{-\lfloor |V|/2\rfloor} (5/4)^{|V|} < \infty$ whenever $|t|\theta \le z_0$.
+\end{proof}
+
+\begin{lemma}[Tree-word bound]\label{lem:tree-bound}
+In a stripped tree word $w$ (for $S = e$ or $S = \emptyset$), orient the augmented tree outward from the root. If any edge incident to a non-root leaf carries a $U^\circ$-letter (or its derivative $D^\circ$), then $E_S(w) = 0$. Otherwise, every $P$ or $K$ letter pays at most $\eta$, every non-root leaf $P$ or $K$ letter pays at most $h_1$, and every internal $U^\circ$ letter pays at most $\|U^\circ\|$.
+\end{lemma}
+
+\begin{proof}
+Integrate sites sequentially from non-root leaves inward toward the root using the single-site discard map $\Phi_a$. At a non-root leaf $a$, an edge $U^\circ$ has $\Phi_a(U^\circ) = 0$, killing the word; a $P$ or $K$ letter satisfies $\|\Phi_a(W)\| \le h_1$. At an internal vertex $a$ with parent edge $f = ab$ carrying a $P$ or $K$ letter $W_f = M_f^{1/2} C M_f^{1/2}$ ($\|C\| \le 1$), the children of $a$ have already integrated to one-site operators $m, m'$ on $\cH_a$ flanking $W_f$ on the left and right. Factoring through $M_f^{1/2}$ and applying Lemma~\ref{lem:slice-calculus}(iv) yields
+\[
+\|\Phi_a(m W_f m')\|
+\le \|\Phi_a(m M_f m^*)\|^{1/2} \|\Phi_a(m'^* M_f m')\|^{1/2}
+\le \|m\|\, \|m'\|\, \eta,
+\]
+because $m^* \rho_a m \le \|m\|^2 I_a$ and $m' \rho_a m'^* \le \|m'\|^2 I_a$ imply $\Phi_a(m M_f m^*) = \Tr_a(\rho_a^{1/2} m M_f m^* \rho_a^{1/2}) \le \|m\|^2 \Tr_a M_f \le \|m\|^2 \eta I_b$ by Lemma~\ref{lem:overlap}. Internal $U^\circ$ letters pull out at norm cost $\|U^\circ\|$. (When $S = e$, two branches attached to $u$ and $v$ integrate independently onto their respective retained endpoints.)
+\end{proof}
+
+\subsection{Partition ratios, absolute cluster convergence, and Proof of Theorem~\ref{thm:qll}(b)}\label{sec:cluster-log}
+
+For any subset $\Lambda \subseteq V$, let $\Xi(\Lambda) := \tau(X^\Lambda)$ be the sum of scalar slices $\tau(w)$ over admissible typed heaps whose letters are supported strictly inside $\Lambda$ (inheriting the fixed global orders and holding the vertex coefficients $U_v$ fixed). For each nonempty connected vertex subset $\gamma \subseteq V$, let $\zeta_\gamma$ be the sum of $\tau(w)$ over admissible connected typed heaps with exact vertex support $\gamma$, and let $a_\gamma := \sum_w |\tau(w)|$ be the corresponding sum of absolute values before cancellation, so $|\zeta_\gamma| \le a_\gamma$. By component factorization,
+\begin{equation}\label{eq:polymer-rec}
+\Xi(\Lambda) = \Xi(\Lambda \setminus \{v\}) + \sum_{\substack{\gamma \subseteq \Lambda \\ \gamma \ni v}} \zeta_\gamma\, \Xi(\Lambda \setminus \gamma)
+\qquad (\forall v \in \Lambda).
+\end{equation}
+
+\begin{lemma}[Partition ratios and absolute cluster convergence]\label{lem:ratios-cluster}
+Define $b_0 := \sup_{v \in V} \sum_{\gamma \ni v} a_\gamma 2^{|\gamma| - 1}$, and assume $b_0 \le 1/2$. Then:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=2pt]
+\item For every $\Lambda \subseteq V$ and $v \in \Lambda$, the ratio $R_{\Lambda, v} := \Xi(\Lambda)/\Xi(\Lambda \setminus \{v\})$ satisfies $|R_{\Lambda, v} - 1| \le b_0 \le 1/2$; in particular $\Xi(V) \ge 2^{-|V|}$ for real positive $X(U)$.
+\item $\log \Xi(V)$ admits an absolutely convergent connected cluster expansion in the support activities $\{\zeta_\gamma\}$ (and hence also when re-expanded into individual connected words), with total absolute norm at most $|V| \bigl(-\log(1 - b_0)\bigr)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Introduce an independent formal variable $x_\gamma$ for each connected support $\gamma$ with $a_\gamma > 0$, in place of $\zeta_\gamma$ (supports with $a_\gamma = 0$ have $\zeta_\gamma = 0$ and are omitted). Equip the algebra of formal power series in $\{x_\gamma\}$ with the submultiplicative norm $\|f\|_{\abs} := \sum_\alpha |c_\alpha| \prod_\gamma a_\gamma^{\alpha_\gamma}$ for $f = \sum_\alpha c_\alpha x^\alpha$. We show by induction on $|\Lambda|$ that $\|R_{\Lambda, v} - 1\|_{\abs} \le b_0$. For $|\Lambda| = 1$ the sum is empty or involves only $\gamma = \{v\}$, giving $\|R - 1\|_{\abs} \le a_{\{v\}} \le b_0$. For the inductive step, dividing~\eqref{eq:polymer-rec} by $\Xi(\Lambda \setminus \{v\})$ expresses $\Xi(\Lambda \setminus \gamma)/\Xi(\Lambda \setminus \{v\})$ as a product of $|\gamma| - 1$ inverse ratios $R_{\Lambda_j, v_j}^{-1}$ on strictly smaller sets $\Lambda_j$. By induction, $\|R_{\Lambda_j, v_j}^{-1}\|_{\abs} \le (1 - b_0)^{-1} \le 2$ via the geometric series, so
+\[
+\|R_{\Lambda, v} - 1\|_{\abs}
+\le \sum_{\gamma \ni v} a_\gamma 2^{|\gamma| - 1} \le b_0 \le \frac{1}{2}.
+\]
+Evaluating at $x_\gamma = \zeta_\gamma$, which is permitted since $|\zeta_\gamma| \le a_\gamma$, proves~(a) and $\Xi(V) \ge (1 - b_0)^{|V|} \ge 2^{-|V|}$.
+
+For~(b), because $\|R_{\Lambda, v} - 1\|_{\abs} \le b_0 < 1$, the Mercator series $\log R_{\Lambda, v} = -\sum_{k \ge 1} (1 - R_{\Lambda, v})^k / k$ satisfies $\|\log R_{\Lambda, v}\|_{\abs} \le -\log(1 - b_0)$. Telescoping $\log \Xi(V) = \sum_{j=1}^{|V|} \log R_{\Lambda_j, v_j}$ along any vertex deletion order yields $\|\log \Xi(V)\|_{\abs} \le |V|(-\log(1 - b_0))$. Any monomial $x^\alpha$ whose support-intersection graph is disconnected has zero coefficient in $\log \Xi(V)$: setting $x_\gamma = 0$ outside the two disconnected parts factors $\Xi(V)$ into the product of two independent partition functions, making $\log \Xi(V)$ additive with zero cross-terms. Thus the expansion is supported exclusively on connected clusters (with repetitions allowed), proving~(b).
+\end{proof}
+
+Now let $\omega \ge \max(\theta, 2r)$ bound the per-letter weights (since $\|U_e^\circ / 2\| \le \tfrac{3}{2} r \le \omega$ and $\|U_v / 2\| \le \tfrac{1}{2} r \le \omega$). Set
+\[
+c := 136, \qquad x := 10^{-7}, \qquad \omega := \frac{x}{\Delta}, \qquad z := 2 c x = 0.0000272, \qquad y := 2 z = 0.0000544.
+\]
+Then $\eta \le \omega^2$, $h_1 \le \omega^2$, and $\tfrac{3}{2} r \le \omega$. Because a connected heap of length $n$ covers at most $n + 1$ vertices and satisfies $|\tau(w)| \le \omega^n$ by Lemma~\ref{lem:word-bound}, Lemma~\ref{lem:heap-count} gives
+\begin{equation}\label{eq:b0-bound}
+b_0 \le \sum_{n \ge 1} \frac{1}{4}(c\Delta)^n \omega^n 2^n = \frac{z}{4(1 - z)} < 6.801 \cdot 10^{-6}.
+\end{equation}
+Splitting off all components meeting an edge $e$ yields the local marginal expansion
+\begin{equation}\label{eq:Fe-expansion}
+F_e(U) = \sum_w Q_e E_e(w) Q_e \, \varrho_w,
+\qquad
+\varrho_w := \frac{\Xi(V \setminus (e \cup V(w)))}{\Xi(V)},
+\qquad
+|\varrho_w| \le 2^{|e \cup V(w)|} \le 2^{|w| + 2},
+\end{equation}
+summed over admissible typed heaps whose every component meets $e$. For the empty core, $\varrho_0 := \Xi(V \setminus e)/\Xi(V)$ satisfies $|\varrho_0 - 1| \le (1 - b_0)^{-2} - 1 < 1.361 \cdot 10^{-5} < 1.01 y$ and $|\varrho_0| < 1.01$.
+
+\medskip
+\noindent\textbf{Starting error at $U = 0$ and Proof of Theorem~\ref{thm:qll}(b).}
+At $U = 0$, the words supported only on $K_e$ (the empty stripped core with all four subsets of left/right $K_e$) sum to $\varrho_0 Q_e(I - K_e)^2 Q_e = \varrho_0 Z_e$. Every nonempty stripped core has no vertex letters and no lone exact-edge letter (which would be stripped or killed), so non-tree stripped cores start at $n \ge 2$. Write $H := h_1$ (or $H := h$ when specializing to $K = U = 0$, $M_e = P_e$, $Z_e = Q_e$ for Theorem~\ref{thm:qll}(b)), $k := 1/64 + 10^{-12} \ge \kappa$, and $s_0 := (1 + 2k)^2$. By Lemmas~\ref{lem:heap-count}, \ref{lem:nontree-count}, \ref{lem:word-bound} (using the two-ended bound $H\theta^{\max(n-2, 0)}$ for non-trees), and Lemma~\ref{lem:tree-bound} (using $H\eta^{n-1}$ for trees), the sum of nonempty stripped cores before the common factor $4 s_0$ (paying $2^2$ for the two root vertices in $|\varrho_w| \le 2^{n+2}$ and $s_0$ for stripping) is bounded by
+\[
+\sum_{n \ge 1} (2 c \Delta)^n H \eta^{n - 1}
++ \sum_{n \ge 2} p_0 \, 4^n (c\Delta)^{n - 1} H \theta^{n - 2}
+\le B \Delta H,
+\qquad
+B := \frac{2c}{1 - 2c x^2} + \frac{16 p_0 c}{1 - y} < 205916,
+\]
+using $2c\Delta\eta \le 2c x^2$ and $4c\Delta\theta \le y$. For the scalar ratio $\varrho_0$, repeating the same estimate at one vertex (no stripping, $|\gamma| - 1 \le n$, and factor $1/4$ from Lemmas~\ref{lem:heap-count} and~\ref{lem:nontree-count}(b)) gives $|R_{\Lambda, v} - 1| \le u := B\Delta H / 4 < 3 \cdot 10^{-10}$, so $|\varrho_0 - 1| \le (1 - u)^{-2} - 1 \le 3u$. Since $\|Z_e\| \le 1 + c' < 1.01$,
+\begin{equation}\label{eq:starting-error}
+\|F(0) - Z\|
+\le \bigl(4 s_0 + 3 \cdot 1.01 / 4\bigr) B \Delta H
+\le 1.05(1 + 4 s_0) B \Delta H
+< 1{,}135{,}953\, \Delta H < 1.2 \cdot 10^6 \Delta H.
+\end{equation}
+Specializing~\eqref{eq:starting-error} and Lemma~\ref{lem:ratios-cluster} to $K = U = 0$ with $M_e = P_e$, $H = h \le 10^{-14}\lambda/\Delta^2$, and $Z_e = Q_e = I - P_e$ (note that $G^2 = G$ so $X(0) = G$, and no unit-slice assumption on $Q_e$ is used) immediately proves Theorem~\ref{thm:qll}(b).
+
+\subsection{Local derivative estimate and contraction fixed point}\label{sec:derivative}
+
+Differentiate $F(U)$ along any unit direction $D \in \cV$ ($\|D\| = 1$), holding the rounded data $(Z_e, P_e)$ fixed. (Termwise differentiation is valid in finite volume by Lemma~\ref{lem:opnorm-conv} and the uniform convergence of the local series below.) Write $\partial \log R_{\Lambda, v} := (\partial R_{\Lambda, v})/R_{\Lambda, v}$ and let $g := \sup_{\Lambda, v} |\partial \log R_{\Lambda, v}|$. Differentiating the telescoping ratio expression in~\eqref{eq:polymer-rec} yields the chain-rule inequality
+\[
+g \le A + B_1 g,
+\qquad
+A := \sup_{v \in V} \sum_{\gamma \ni v} |\partial \zeta_\gamma|\, 2^{|\gamma|},
+\qquad
+B_1 := \sup_{v \in V} \sum_{\gamma \ni v} a_\gamma \, 2^{|\gamma|} (|\gamma| - 1),
+\]
+where the factor $|\gamma| - 1$ comes from differentiating the $|\gamma| - 1$ inverse ratios in $\Xi(\Lambda \setminus \gamma)/\Xi(\Lambda \setminus \{v\})$. By Lemma~\ref{lem:heap-count} and Lemma~\ref{lem:word-bound},
+\[
+B_1 \le \sum_{n \ge 1} \frac{1}{4}(c\Delta)^n \omega^n \cdot 2^{n+1} n = \frac{z}{2(1 - z)^2} < 1.361 \cdot 10^{-5} < \frac{1}{2},
+\]
+so $g \le 2 A$, and therefore $|\partial \log \varrho_w| \le |e \cup V(w)| \cdot g \le (|w| + 2) g$ with zero volume dependence.
+
+Set $L(t) := \sum_{n \ge 2} n t^{n-1} = (1 - t)^{-2} - 1$. Differentiating one $U$-letter replaces it by $\tfrac{1}{2} D_f^\circ$ or $\tfrac{1}{2} D_v$, costing at most $\tfrac{3}{2}\|D\| = 1.5$. In any surviving differentiated tree word of length $n \ge 2$, at least one non-root leaf must be an undifferentiated $P$ or $K$ letter (else a leaf kills it by Lemma~\ref{lem:tree-bound}), so its cost is at most $1.5\, h_1 \omega^{n-2} \le 1.5\, \omega^n$. We now bound each contribution to $\partial F_e(U)[D] - D_e$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em,itemsep=2pt]
+\item \emph{Main one-letter cores on $e$:} The two copies each of $\tfrac{1}{2} D_e^\circ$, $\tfrac{1}{2} D_u$, and $\tfrac{1}{2} D_v$ recombine to $Q_e(D_e^\circ + D_u + D_v)Q_e = D_e$. Any single differentiated letter off $e$ has zero outer slice. The scalar quotient error $|\varrho_0 - 1|\|D_e\|$ is at most $1.01 y < 0.000055 < 0.0001$.
+\item \emph{Stripped $K_e$ flanking the main one-letter cores:} Summing the six middle directions before taking norms yields $\varrho_0 Q_e(I - K_e) D_e (I - K_e) Q_e$, whose difference from $\varrho_0 D_e$ has norm at most $1.01[(1 + k)^2 - 1] < 0.031810 < 0.032$.
+\item \emph{Non-tree differentiated cores ($n \ge 2$):} By Lemmas~\ref{lem:nontree-count}(a) and~\ref{lem:word-bound},
+\[
+\sum_{n \ge 2} p_0 \, 2^n (c\Delta)^{n-1} \cdot 1.5 n \, \omega^{n-1} \cdot 2^{n+2} s_0
+= 24 p_0 s_0 L(y) < 0.262444 < 0.263.
+\]
+\item \emph{Tree differentiated cores ($n \ge 2$):} By Lemmas~\ref{lem:heap-count} and~\ref{lem:tree-bound},
+\[
+\sum_{n \ge 2} (c\Delta)^n \cdot 1.5 n \, \omega^n \cdot 2^{n+2} s_0
+= 6 s_0 z L(z) < 9.45 \cdot 10^{-9} < 10^{-8}.
+\]
+\item \emph{Derivative of the partition quotient $\varrho_w$:} A single differentiated scalar letter has $\tau(D) = 0$. For $n \ge 2$, using the site-rooted factor $1/4$ and support bound $\le n$ for non-trees (Lemma~\ref{lem:nontree-count}(b)) and $\le n + 1$ for trees gives
+\[
+A \le \frac{1.5}{4}\bigl[4 p_0 L(y) + 2 z L(z)\bigr] < 0.015424.
+\]
+Grouping the empty core with all stripped $K_e$'s gives $\varrho_0 Z_e$, whose $\varrho$-derivative has norm at most $2|\varrho_0|\|Z_e\| g \le 2.1 g$. Counting all nonempty stripped cores by Lemmas~\ref{lem:heap-count} and~\ref{lem:word-bound} yields
+\[
+2A\left[2.1 + 4 s_0\left(\frac{z}{(1 - z)^2} + \frac{2z}{1 - z}\right)\right]
+< 0.064791 < 0.065.
+\]
+\end{enumerate}
+Summing the exact upper expressions gives $0.3590973\ldots < 0.37$ (keeping the exact maximum $p_0 = 94.5$; the printed row ceilings also sum to $0.36010001 < 0.37$). Hence
+\begin{equation}\label{eq:deriv-contraction}
+\|\partial F(U) - \mathrm{id}\| \le 0.37 \qquad (\|U\| \le r).
+\end{equation}
+
+\begin{proof}[Proof of the $10^{-17}\lambda/\Delta^2$ branch of Theorem~\ref{thm:main} (finite graphs)]
+Assume $\varepsilon \le 10^{-17}\lambda/\Delta^2$. Then $h_1 = 835\varepsilon \le 8.35 \cdot 10^{-15}\lambda/\Delta^2 \le H_* := 10^{-14}\lambda/\Delta^2$. Set $\theta_* := \sqrt{H_*/\lambda} = 10^{-7}/\Delta$ and $r := 5 \cdot 10^{-8}/\Delta$, so $\omega = 10^{-7}/\Delta \ge \max(\theta_*, 2r)$. By~\eqref{eq:starting-error} and $\lambda \le 1/2$,
+\[
+\|F(0) - Z\| \le 1.2 \cdot 10^6 \Delta H_* = 1.2 \cdot 10^{-8}\lambda/\Delta \le 6 \cdot 10^{-9}/\Delta = 0.12 r.
+\]
+Define $\Psi(U) := U - F(U) + Z$ on the closed ball $B_r = \{U \in \cV : \|U\| \le r\}$. By~\eqref{eq:deriv-contraction} and the mean value theorem along line segments, $\Psi$ is $0.37$-Lipschitz on $B_r$, and for every $U \in B_r$,
+\[
+\|\Psi(U)\| \le \|\Psi(0)\| + 0.37\|U\| \le (0.12 + 0.37)r = 0.49 r < r.
+\]
+By the Banach fixed-point theorem, $\Psi$ has a unique fixed point $U_* \in B_r$, giving $X(U_*)/\tau(X(U_*)) \ge 0$ with exact edge marginals $Z_e$. Normalize each Bernoulli realization before averaging, then apply the congruence $(\rho_V^0)^{1/2}(\cdot)(\rho_V^0)^{1/2}$ of Lemma~\ref{lem:slice-calculus}(v) to obtain the required global state.
+\end{proof}
+
+\subsection{Extension to infinite bounded-degree graphs}\label{sec:infinite-graphs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} for countably infinite $\cG$]
+Let $\cG = (V, E)$ be countably infinite with maximum degree $\Delta \ge 2$, and let $\mathcal{F}$ be the directed set of finite subsets $\Lambda \subset V$ ordered by inclusion. On each induced subgraph $\cG[\Lambda]$, the maximum degree is at most $\Delta$ and the hypotheses of Theorem~\ref{thm:main} hold with the same $(\lambda, \Delta, d)$, so either the Section~\ref{sec:matching-proof} construction or the Section~\ref{sec:cluster} construction produces a density matrix $\sigma_\Lambda$ on $\cH_\Lambda$ matching $\rho_e$ on every edge $e$ inside $\Lambda$. Extend $\sigma_\Lambda$ to a state $\omega_\Lambda$ on the quasi-local $C^*$-algebra $\mathfrak{A}_V = \overline{\bigcup_{\Lambda \in \mathcal{F}} \cB(\cH_\Lambda)}^{\|\cdot\|}$ by tensoring with the product state $\bigotimes_{v \notin \Lambda} \rho_v$. By the Banach--Alaoglu theorem, the state space of $\mathfrak{A}_V$ is weak*-compact, so the net $(\omega_\Lambda)_{\Lambda \in \mathcal{F}}$ admits a weak*-convergent subnet converging to a state $\omega$ on $\mathfrak{A}_V$. For every fixed edge $e = uv \in E$ and every local observable $A \in \cB(\cH_e)$, we have $\omega_\Lambda(A) = \Tr(\rho_e A)$ for all $\Lambda \supseteq \{u, v\}$, hence $\omega(A) = \Tr(\rho_e A)$ in the limit.
+\end{proof}
+
+\section{Proofs of Theorem~\ref{thm:sharp}: Obstructions, Practical Bounds, and Exact Transitions}\label{sec:proofs-sharp}
+
+\subsection{Coherent rank-one upper bound, flag-embedding failure, and clique bounds}\label{sec:upper-bounds}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharp}(a)]
+Write $t := \lambda$ and $a_0 := 1 - (d - 1)t \ge t$, and let $D := \diag(a_0, t, \dots, t)$ on $\C^d$ ($d \ge 2$). First assume $\cG$ contains a triangle $ABC$ and $(2d - 3)t < 1$. Keep $\rho_{BC} = D \otimes D$. On $AC$ and $AB$, modify the diagonal of $D \otimes D$ by subtracting $h$ from entries $|00\rangle\langle 00|$ and $|11\rangle\langle 11|$ and adding $h$ to $|01\rangle\langle 01|$ and $|10\rangle\langle 10|$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item On $AC$, set $h := t^2$, so the outcome $A = C = 1$ has probability $0$.
+\item On $AB$, set $z := t^3/(2a_0) \in (0, t^2/2]$, $h := t^2 - z$, and insert the real coherence $\sqrt{(a_0^2 - h)z}$ between $|00\rangle$ and $|11\rangle$.
+\end{itemize}
+Both modifications leave all single-site reductions equal to $D$ (diagonal shifts cancel and off-diagonal coherence traces out). Since $a_0 \ge t$, all diagonal entries are nonnegative and the $2 \times 2$ coherent block on $\{|00\rangle, |11\rangle\}$ is positive semidefinite of rank $1$. On $AC$, the enlarged diagonal ratio is $(a_0 t + t^2)/(a_0 t) = 1 + t/a_0$; on $AB$, the enlarged diagonal ratio is $1 + h/(a_0 t) < 1 + t/a_0$, and the whitened coherent block has unique nonzero eigenvalue
+\[
+\frac{a_0^2 - h}{a_0^2} + \frac{z}{t^2} = 1 - \frac{h}{a_0^2} + \frac{t}{2a_0} \le 1 + \frac{t}{a_0}.
+\]
+Thus~\eqref{eq:onesided-cap} holds with $\varepsilon = t/a_0 = \lambda/(1 - (d - 1)\lambda)$.
+
+Suppose $\rho$ is any global state extending these pairs (taking product pairs on all other edges of $\cG$). Because any forbidden projection has zero expectation and hence annihilates $\rho^{1/2}$, every vector in $\ran\rho$ must have zero amplitude at $A = C = 1$ and proportional amplitudes at $AB = 00$ and $AB = 11$ for each fixed $C$. Consequently $A = B = 0, C = 1$ has zero probability, so the event $\{B = 0, C = 1\}$ must be contained in $\{A \ne 0, C = 1\}$. Comparing their prescribed probabilities gives the contradiction
+\[
+\Pr(B = 0, C = 1) - \Pr(A \ne 0, C = 1)
+= a_0 t - \bigl((1 - a_0)t - t^2\bigr)
+= t\bigl(2a_0 + t - 1\bigr)
+= t\bigl(1 - (2d - 3)t\bigr) > 0,
+\]
+precisely in the regime $(2d - 3)t < 1$. Mixing a tiny weight of product state into the pairs (using compactness of the compatible set) yields faithful counterexamples at the same cap.
+
+For the second regime $(2d - 3)t \ge 1$ (and for any graph with a vertex $A$ of degree at least $2$, adjacent to $B, C$), use the uniform two-edge obstruction on $\C^d$ with singles $I_d/d \ge \lambda I_d$: let $D_{ij} := \sum_{x=0}^{d-1} |xx\rangle\langle xx|$ project onto equal labels and $F_{AB} := |\phi\rangle\langle\phi|$ onto $|\phi\rangle = d^{-1/2}\sum_x |xx\rangle$, and prescribe
+\begin{equation}\label{eq:two-edge-uniform}
+\rho_{AB} = \frac{I - D_{AB} + F_{AB}}{d^2 - d + 1}, \qquad
+\rho_{AC} = \frac{I - D_{AC}}{d^2 - d},
+\end{equation}
+with product pairs elsewhere. Since $\Tr_B D_{AB} = I$ and $\Tr_B F_{AB} = I/d$, both reductions are uniform $I_d/d$, and the cap excess is $\max\{\frac{d^2}{d^2 - d + 1}, \frac{d^2}{d^2 - d}\} - 1 = 1/(d - 1)$. In any extension support, for each $c$, the amplitudes at $|xxc\rangle$ must be constant in $x$ (by $\ker\rho_{AB} \supseteq \ran(D_{AB} - F_{AB})$) and vanish at $x = c$ (by $\ker\rho_{AC} = \ran D_{AC}$), forcing $\Tr(F_{AB}\rho_{AB}) = 0$, a contradiction. (Explicitly, $W := 2(d - 1)(D_{AB} - F_{AB}) + 2d D_{AC} - F_{AB}$ is positive semidefinite on $\C^{d^3}$ and has expectation $-1/(d^2 - d + 1) < 0$; moreover $\rho_{AB}$ is separable, since $I - D_{AB} + F_{AB} = d^{-1}(I - D_{AB} + d F_{AB}) + (1 - d^{-1})(I - D_{AB})$, where the first term is the average of $(u \otimes \bar{u})(u \otimes \bar{u})^*$ over uniform phases $u = \sum_x e^{i\theta_x}|x\rangle$.)
+
+In the first regime of~\eqref{eq:thm-sharp-coherent}, $a_0 \ge 1/2$ for $d = 2$ and $a_0 > (d - 2)/(2d - 3) \ge 1/3$ for $d \ge 3$, so $t/a_0 \le 3t$; in the second regime, $1/(d - 1) \le 2t$. Hence $r(\cG, d, \lambda) \le 3\lambda$ uniformly. When dimension is free and $\Delta \ge 2$, choosing $d = m := \lfloor 1/\lambda\rfloor \ge 2$ gives $r_{\cG}(\lambda) \le 1/(m - 1) \le 3\lambda$ since $\lambda > 1/(m + 1)$ and $(m + 1)/(m - 1) \le 3$.
+
+For the sharpened free-dimension triangle bound $r_{\cG}(\lambda) \le \lambda/(1 - \lambda)$, use three qubits with $D = \diag(1 - t, t)$, $E = |1\rangle\langle 1|$, and projectors $P_\pm(s)$ onto the normalized vectors $(|0\rangle \pm s|1\rangle)/\sqrt{1 + s^2}$ ($s > 0$). Prescribe $\rho_{BC} = D \otimes D$ and
+\begin{equation}\label{eq:qubit-s-family}
+\rho_{AB} = (D - t P_+(s))\otimes(I - E) + t P_+(s) \otimes E, \qquad
+\rho_{AC} = (D - t P_-(s))\otimes(I - E) + t P_-(s) \otimes E.
+\end{equation}
+The least $\ell_s$ with $P_\pm(s) \le \ell_s D$ is $\ell_s = (1/(1 - t) + s^2/t)/(1 + s^2) \le 1/t$, so both blocks are PSD, and on $I - E$ the multiplier is $1/(1 - t)$. In any extension, the conditional $A$-state at $B = C = 1$ has trace $t^2 > 0$ yet lies beneath both $t P_+(s)$ and $t P_-(s)$, whose ranges intersect trivially for every $s > 0$. Letting $s \downarrow 0$ sends the excess $\max(\ell_s, 1/(1 - t)) - 1 \to t/(1 - t) = \lambda/(1 - \lambda)$. (Notice also that omitting the floor $\lambda$ and sending $t \downarrow 0$ at $s = t$ forces $r = 0$ on any graph containing a triangle of nontrivial sites, even for faithful separable pairs after local depolarization.)
+
+Finally, on $K_N$ ($N \ge 3$) in equal dimension $d \ge 2$, let $Z$ be diagonal with $\lfloor d/2\rfloor$ entries $+1$, $\lfloor d/2\rfloor$ entries $-1$, and at most one $0$, and put $p_d := 2\lfloor d/2\rfloor / d$. For $0 \le x \le 1$, $Y_{ij} = I - x Z_i Z_j$ is positive with uniform singles and excess $x$; positivity of $(\sum_{i=1}^N Z_i)^2$ requires $N p_d - N(N - 1) x p_d^2 \ge 0$, so $x \le 1/((N - 1)p_d)$. Taking $d = 2$ gives $r_{K_N}(\lambda) \le 1/(N - 1)$ for $N \ge 3$.
+\end{proof}
+
+\begin{remark}[Why direct flag embedding fails for $d \ge 3$]\label{rem:flag-failure}
+It is tempting to try to obtain~\eqref{eq:thm-sharp-coherent} by embedding the qubit flag states~\eqref{eq:qubit-s-family} into $\C^d$ ($d \ge 3$) with $D = \diag(a_0, t, \dots, t)$, $w = a_0 + t$, $R = \sum_{j=2}^{d-1} |j\rangle\langle j|$, and conditional states $\sigma_\pm = w P_\pm(s) + t R$ (where $P_\pm(s)$ projects onto $|0\rangle \pm s|1\rangle$, e.g.\ $s = t/w$ or $s = t$). That embedding is actually \emph{compatible} for $t \le 1/(d + 1)$: setting $B$ and $C$ classical on the flag indicator and defining the four subnormalized $A$-blocks
+\[
+X_{11} = \frac{t^2}{d - 2} R, \qquad
+X_{10} = t\sigma_+ - X_{11}, \qquad
+X_{01} = t\sigma_- - X_{11}, \qquad
+X_{00} = D - t(\sigma_+ + \sigma_-) + X_{11},
+\]
+every block is positive semidefinite for $t \le 1/(d + 1)$ and $s \le 1$ (the spare entries of $X_{10}, X_{01}$ are $t^2(1 - 1/(d - 2)) \ge 0$, and the diagonal qubit entries of $X_{00}$ are $a_0 - 2tw/(1 + s^2) \ge a_0 - 2t \ge 0$ and $t - 2tw s^2/(1 + s^2) \ge 0$), with traces $t^2, t(1 - t), t(1 - t), (1 - t)^2$ realizing independent flags and full-dimensional product $BC$ after splitting non-flag labels proportionally. The extra $d - 2$ levels absorb the entire flag coincidence of probability $t^2$. The coherent rank-one proof above escapes this mechanism because its contradiction sits in the likely sector $B = 0$ with only one rare event $C = 1$ (mass $a_0 t \sim \lambda$), far larger than the $O(d\lambda^2)$ mass of the spare levels.
+\end{remark}
+
+\subsection{Vizing matching bound, triple bound, and exact three-qubit radius \texorpdfstring{$1/5$}{1/5}}\label{sec:practical-proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharp}(b), matching and triple parts]
+For the Vizing matching bound, Lemma~\ref{lem:dim-positivity} gives $Y_e - I \ge -\varepsilon(d - \lambda)/\lambda$ whenever $\max_{uv \in E}\min(d_u, d_v) \le d$. By Vizing's theorem, partition $E$ into $q \le \Delta + 1$ matchings $M_1, \dots, M_q$ (on $K_N$, a round-robin schedule uses $K = 2\lceil N/2\rceil - 1$ matchings). For each matching $M_r$, the product $\bigotimes_{e \in M_r} (I + q(Y_e - I)) \otimes I_{\text{unmatched}}$ is positive semidefinite with unit weighted singles whenever $\varepsilon \le \lambda/(q(d - \lambda))$. Averaging over $r = 1, \dots, q$ gives $E_e(X) = I + (Y_e - I) = Y_e$ on every edge. Substituting $d \le 1/\lambda$ gives $\lambda^2/((\Delta + 1)(1 - \lambda^2))$. On bounded-degree graphs of maximum degree $\Delta \ge 2$, combining this lower bound with $r_{K_{\Delta+1}}(\lambda) \le 1/\Delta$ establishes $r_\Delta(\lambda) = \Theta_\lambda(1/\Delta)$ at fixed $\lambda$.
+
+For the dimension-aware triple bound~\eqref{eq:thm-triple}, consider first a triangle $K_3$ at excess $x$. Write $D_e := (1 + x)I - Y_e \ge 0$. By Lemma~\ref{lem:dim-positivity}, $\|D_e\| \le d x/\lambda$, and by Lemma~\ref{lem:overlap}, $\|\sqrt{D_e}\sqrt{D_f}\| \le x/\lambda$ for distinct edges $e, f$. Stacking the three roots $\sqrt{D_e}$ as a column, its block Gram matrix has diagonal block norms at most $d x/\lambda$ and off-diagonal block norms at most $x/\lambda$, so its largest row sum bounds $\|\sum_e D_e\| \le x(d + 2)/\lambda$. Therefore
+\[
+X := I + \sum_e (Y_e - I) = (1 + 3x)I - \sum_e D_e \ge 0
+\qquad\text{whenever}\qquad
+x \le \frac{\lambda}{d + 2 - 3\lambda},
+\]
+and its edge slices equal $Y_e$ because each deviation $Y_f - I$ has zero one-site slices. For general $N \ge 3$, partition a uniformly random permutation of $\{1, \dots, N\}$ into $q_3 = \lfloor N/3\rfloor$ triples and one remainder of size $j = N - 3q_3 \in \{0, 1, 2\}$. Each edge lies inside a common block with probability $f_N = (3q_3 + \one_{j=2})/\binom{N}{2}$. Within each triple apply the construction above to $Y_e' = I + (Y_e - I)/f_N$ (excess $x = \varepsilon / f_N$); on a leftover pair ($j = 2$), $Y_e' \ge 0$ holds automatically since $d + 2 - 3\lambda \ge d - \lambda$. Tensoring across blocks and averaging over permutations yields~\eqref{eq:thm-triple}. For uniform singles ($\lambda = 1/d$), the ratio of~\eqref{eq:thm-triple} to the matching bound $1/(K(d^2 - 1))$ is $K f_N (d + 1)/(d + 3)$. Because $3q_3 + \one_{j=2} \ge N - 1$ and $K \ge N - 1$, we have $K f_N \ge 2(N - 1)/N \ge 3/2$ for $N \ge 4$ (and $K f_3 = 3$), so $(3/2)(d + 1)/(d + 3) \ge 15/14 > 1$ for every $d \ge 4$.
+
+For the exact three-qubit radius $r_{\mix}(3, 2) = 1/5$,~\eqref{eq:thm-triple} at $N = 3, d = 2, \lambda = 1/2$ yields $r_{\mix}(3, 2) \ge 1/5$. For the converse (cf.\ Allerstorfer et al.~\cite[Theorem~4.15]{Allerstorfer2023} for the broader symmetric qubit region), let $X, Y, Z$ be the Pauli matrices and $F = |\Phi^+\rangle\langle\Phi^+|$ with $|\Phi^+\rangle = (|00\rangle + |11\rangle)/\sqrt{2}$, and prescribe $\rho_{ij} = [(1 + x)I - 4x F]/4$ on every pair ($0 \le x \le 1/3$). These states have uniform singles and excess $x$, with $\langle X_i X_j\rangle = \langle Z_i Z_j\rangle = -x$ and $\langle Y_i Y_j\rangle = +x$. Consider
+\[
+H := \sum_{1 \le i < j \le 3} \left(X_i X_j + Z_i Z_j - \frac{1}{2} Y_i Y_j\right).
+\]
+In the single-qubit $Y$-eigenbasis, the identity $X_i X_j + Y_i Y_j + Z_i Z_j = 2\,\Swap_{ij} - I$ shows that $X_i X_j + Z_i Z_j$ exchanges opposite $Y$-signs with amplitude $2$ and annihilates equal $Y$-signs. On the two all-equal basis strings, $H$ equals $-3/2$. On each of the two three-dimensional sectors of fixed sign count ($++-$ and $+--$), $H$ is the $3 \times 3$ matrix with diagonal entries $+1/2$ and all off-diagonal entries $+2$, whose eigenvalues are $9/2, -3/2, -3/2$. Thus $H \ge -\tfrac{3}{2} I$. Yet the prescribed pairs force $\Tr(H\rho) = 3(-x - x - x/2) = -15x/2$, requiring $x \le 1/5$. This proves~\eqref{eq:exact-three-qubit}.
+\end{proof}
+
+\subsection{Dimension-aware Haar star bound}\label{sec:star-proof}
+
+\begin{proof}[Proof of~\eqref{eq:star-bound}]
+Let $S_\Delta$ be the star with center $0$ of dimension $d_0$ and leaves $j = 1, \dots, \Delta$. Whiten each edge $0j$ and write $Y_{0j} = I + x(I - D_j)$ with $D_j \ge 0$ and $E_0(D_j) = I_0$, $E_j(D_j) = I_j$ (the $x = 0$ case is trivial). Let $|u\rangle \in \C^{d_0}$ be a Haar-random unit vector. On leaf $j$, define
+\[
+B_j(u) := (d_0 + 1)\langle u|Y_{0j}|u\rangle - \Tr_0 Y_{0j}.
+\]
+Because $E_0(Y_{0j}) = I_0$, its weighted trace is $\tau_j(B_j(u)) = (d_0 + 1)\langle u|E_0(Y_{0j})|u\rangle - \tau_j(\Tr_0 Y_{0j}) = (d_0 + 1)\langle u|I_0|u\rangle - d_0 = 1$. Moreover, writing $\langle u|D_j|u\rangle \le \Tr_0 D_j \le \lambda^{-1} I_j$ (by positivity of the remaining diagonal blocks of $D_j$ and Lemma~\ref{lem:overlap}), we have
+\[
+B_j(u) = (1 + x)I_j + x\bigl(\Tr_0 D_j - (d_0 + 1)\langle u|D_j|u\rangle\bigr)
+\ge \bigl(1 + x - x d_0 / \lambda\bigr) I_j \ge 0
+\]
+whenever $x \le \lambda / (d_0 - \lambda)$ (since $\Tr_0 D_j - \langle u|D_j|u\rangle \ge 0$). Consider the global state
+\[
+\rho := \E_u \left[
+  \bigl(d_0 \rho_0^{1/2} |u\rangle\langle u| \rho_0^{1/2}\bigr)
+  \otimes \bigotimes_{j=1}^\Delta \bigl(\rho_j^{1/2} B_j(u) \rho_j^{1/2}\bigr)
+\right] \ge 0.
+\]
+Using the Haar second-moment identity $\E_u[|u\rangle\langle u|^{\otimes 2}] = (I + \Swap)/[d_0(d_0 + 1)]$ (verified by phase invariance and invariance under $(u_1, u_2) \mapsto ((u_1 + u_2)/\sqrt{2}, (u_1 - u_2)/\sqrt{2})$), contraction against $Y_{0j}$ gives $\E_u[|u\rangle\langle u| \otimes \langle u|Y_{0j}|u\rangle] = (I_0 \otimes \Tr_0 Y_{0j} + Y_{0j})/[d_0(d_0 + 1)]$, while $\E_u[|u\rangle\langle u|] = I_0 / d_0$. Tracing out all leaves $k \ne j$ (each $\Tr(\rho_k B_k(u)) = 1$) therefore yields the exact marginal $\rho_{0j} = (\rho_0 \otimes \rho_j)^{1/2} Y_{0j} (\rho_0 \otimes \rho_j)^{1/2}$. Substituting $d_0 \le 1/\lambda$ gives $\lambda^2/(1 - \lambda^2)$.
+
+Notice that for two distinct leaves $j \ne k$, the ensemble averages $B_j(u) \otimes B_k(u)$ over the \emph{same} random vector $u$, so the leaf-leaf marginals are correlated rather than product; consequently this construction cannot be embedded into a graph containing edges between leaves (for instance, applying it naively to a star inside $K_3$ and averaging over the three choices of center, which amplifies the excess by $3/2$, would falsely suggest $r_{\mix}(3, 2) \ge 2/9$, contradicting~\eqref{eq:exact-three-qubit}).
+\end{proof}
+
+\subsection{Exact separable-ray transition and exact PPT threshold}\label{sec:transitions-proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharp}(c)]
+\emph{Separable-ray transition.} Fix $d \ge 3$ and $s \in [0, 1]$, and mix the uniform two-edge pair states~\eqref{eq:two-edge-uniform} with $I/d^2$ at weights $s$ and $1 - s$, keeping $\rho_{BC} = I/d^2$. Set $a := (1 - s)/d^2$, $b := s/(d^2 - d + 1)$, $u := 1/d^2$, and $v := (1/d - a)/(d - 1)$. On the equality subspace $\operatorname{span}\{|xx\rangle\}$, $\rho_{AB}(s)$ equals $a I + b F$, while $\rho_{AC}(s)$ has diagonal entries $a$ on equality and $v$ otherwise.
+
+For necessity, suppose a global state $\rho$ exists. Dephasing site $C$ preserves all three pair marginals. Compress each $C = c$ block of $\rho$ to the $AB$-equality subspace and represent it as the Gram matrix of vectors $w_{ic}$ ($i \in \{0, \dots, d - 1\}$). Summing over $c$ yields the $AB$-equality block $a I + b F$, while the $AC$ diagonal gives $\|w_{cc}\|^2 \le a$. Setting $m_c := d^{-1}\sum_{i=0}^{d-1} w_{ic}$, the Gram identities give
+\[
+\sum_{c=0}^{d-1} \|m_c\|^2 = \frac{a + b}{d}, \qquad
+\sum_{c=0}^{d-1} \sum_{i=0}^{d-1} \|w_{ic} - m_c\|^2 = (d - 1)a.
+\]
+For each $c$, $\sum_{i=0}^{d-1}(w_{ic} - m_c) = 0$, so by Cauchy--Schwarz $\|w_{cc} - m_c\|^2 = \|\sum_{i \ne c}(w_{ic} - m_c)\|^2 \le (d - 1)\sum_{i \ne c}\|w_{ic} - m_c\|^2$, whence (adding $(d - 1)\|w_{cc} - m_c\|^2$ to both sides) $\|w_{cc} - m_c\|^2 \le \frac{d - 1}{d}\sum_i \|w_{ic} - m_c\|^2$. Summing over $c$ and applying the Minkowski triangle inequality to $m_c = w_{cc} - (w_{cc} - m_c)$ in the direct sum over $c$ yields
+\[
+\sqrt{\frac{a + b}{d}} \le \sqrt{d a} + \sqrt{\frac{(d - 1)^2 a}{d}} = \frac{2d - 1}{\sqrt{d}}\sqrt{a},
+\]
+and squaring gives $b \le 4d(d - 1)a$, equivalently $s \le s_*(d)$.
+
+For sufficiency, construct the extremal state at $b = 4d(d - 1)a$ (where $a = [d^2 + 4d(d - 1)(d^2 - d + 1)]^{-1} < u/4$). In each classical $C = c$ block, place on the $AB$-equality subspace the rank-one matrix $|\psi_c\rangle\langle\psi_c|$ with amplitude $\sqrt{a}$ at $|cc\rangle$ and $2\sqrt{a}$ at $|ii\rangle$ for $i \ne c$; summing over $c$ produces diagonal $(4d - 3)a = a + b/d$ and off-diagonal $(4d - 4)a = b/d$, matching $a I + b F$. On the off-equality basis states $|ij\rangle$ ($i \ne j$), place nonnegative diagonal weights
+\[
+0 \;\; (i = c), \qquad
+\frac{u - a}{d - 1} \;\; (j = c), \qquad
+\frac{u - 4a}{d - 2} \;\; (i, j \ne c).
+\]
+Direct summation verifies that in each $c$-block the column sums (tracing $A$) all equal $u$ (giving $\rho_{BC} = I/d^2$), the row sums (tracing $B$) equal $a$ at $i = c$ and $(u - a)/(d - 1) + u = v$ at $i \ne c$ (matching $\rho_{AC}(s)$), all off-diagonal coherences trace out on $A$ or $B$, and by permutation symmetry the off-equality $AB$-diagonal sums over $c$ to the exact required constant. Mixing with the global maximally mixed state covers all $s \in [0, s_*(d)]$.
+
+\medskip
+\noindent\emph{Exact PPT threshold for all $d \ge 2$.}
+Let $\rho_{AB}$ have uniform singles $I_d/d$ and $Y = d^2\rho_{AB} \le (1 + \varepsilon)I$. Set $A := (1 + \varepsilon)I - Y \ge 0$, so $\Tr_B A = d\varepsilon I_A$. The map $\Phi_-(X) := \Tr(X)I - X^T$ has Choi matrix $I - \Swap \ge 0$ and is therefore completely positive. Applying $\mathrm{id}_A \otimes \Phi_-$ to $A \ge 0$ yields
+\[
+0 \le (\mathrm{id}_A \otimes \Phi_-)(A)
+= d\varepsilon I - (1 + \varepsilon)I + Y^\Gamma,
+\]
+whence $Y^\Gamma \ge (1 - (d - 1)\varepsilon)I \ge 0$ whenever $\varepsilon \le 1/(d - 1)$.
+
+Conversely, for \emph{every} integer $d \ge 2$, let $P_{\sym} := (I + \Swap)/2$ be the symmetric-subspace projection and define
+\[
+Y := (1 + \varepsilon)I - \frac{2d\varepsilon}{d + 1} P_{\sym}.
+\]
+Because $\Tr_B(P_{\sym}) = \frac{d + 1}{2} I$, both singles are exact ($\Tr_B Y = d I$), $Y \le (1 + \varepsilon)I$, and $Y \ge 0$ holds if and only if $\varepsilon \le (d + 1)/(d - 1)$ (strictly larger than $1/(d - 1)$ for every $d \ge 2$). Since $\Swap^\Gamma = d|\phi\rangle\langle\phi|$ with $|\phi\rangle = d^{-1/2}\sum_x |xx\rangle$, we have $P_{\sym}^\Gamma = (I + d|\phi\rangle\langle\phi|)/2$, and therefore
+\[
+\langle\phi|Y^\Gamma|\phi\rangle
+= (1 + \varepsilon) - \frac{2d\varepsilon}{d + 1} \cdot \frac{d + 1}{2}
+= 1 - (d - 1)\varepsilon < 0
+\qquad \forall \varepsilon > \frac{1}{d - 1}.
+\]
+Thus $\varepsilon_{\NPT}(d) = 1/(d - 1)$ is exact for every $d \ge 2$.
+\end{proof}
+
+\section{Formal Verification, Computational Checks, Open Problems, and Scope}\label{sec:verification}
+
+\subsection{Lean 4.37.0 companion library and deterministic Python verifier}
+
+Two independent verification artifacts accompany this manuscript:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em,itemsep=2pt]
+\item \emph{Lean~4.37.0 companion library (\texttt{lean/}):} Two \texttt{module}-headed Lean files and an audit file compile cleanly under \texttt{lake build --wfail}, pass independent kernel re-checking via \texttt{lake env leanchecker}, contain zero \texttt{sorry}, \texttt{admit}, \texttt{native\_decide}, or custom axioms, and depend strictly on the standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item \texttt{QuantumWitnessesAndTransition.lean} (17 theorems): positivity of the uniform two-edge witness $W$ for all $d \ge 2$; the Gram-vector inequality behind necessity, and the marginal equations and positivity behind sufficiency, for the separable-ray transition ($d \ge 3$); and witness and positivity-floor identities for a three-qubit family that is not otherwise used in this paper.
+\item \texttt{PPTThresholdAndKernelBounds.lean} (16 theorems): the scalar algebra of the threshold $1/(d - 1)$; a finite-dimensional spectral-gap inequality for sums of projections; the scalar matching and diagonal-witness thresholds; and auxiliary parameter and spin inequalities from an earlier version of this work.
+\item \texttt{Audit.lean}: checks the signatures and axioms of all 33 public theorems.
+\end{itemize}
+No part of Theorem~\ref{thm:main}, Theorem~\ref{thm:qll}, or Theorem~\ref{thm:heap-identity} is formalized. In Theorem~\ref{thm:sharp}, only the algebraic steps listed above are formalized; the reductions from density matrices to these inequalities, and the complete-positivity argument for PPT, are proved on paper. See \texttt{lean/FIDELITY\_MANIFEST.md} for the per-theorem status against this paper.
+\item \emph{Zero-dependency Python~3 verifier:} The script \texttt{scripts/verify\_quantum\_marginals.py} executes exact rational arithmetic checks (pure standard library \texttt{fractions} and \texttt{math}) covering: all eight parameter inequalities~\eqref{eq:sec4-eight} and the sharpened degree-splitting inequalities~\eqref{eq:thm1-prime} across $189$ triples $(d, \lambda, \Delta)$; exact rational evaluation of the five derivative rows ($0.3590973043\ldots < 0.37$) and starting constant ($1{,}135{,}952.04 < 1.2 \cdot 10^6$) of Section~\ref{sec:cluster} at $p_0 = 94.5$; exact enumeration of reduced heaps on $K_4$ at lengths $1$ through $5$ ($6, 27, 120, 534, 2376$) and induced-matching bounds on paths and even cycles; exact rational verification of the coherent rank-one upper bound~\eqref{eq:thm-sharp-coherent} across ten sampled dimensions through $d = 10^4$, the triple bound~\eqref{eq:thm-triple}, the Pauli-sector eigenvalues proving $r_{\mix}(3, 2) = 1/5$, the separable-ray transition~\eqref{eq:sep-transition} together with direct rational pivoted $LDL^T$ factorization of the uniform witness blocks $W_c$ for $d = 2, \dots, 12$ and the all-$d$ rational Gram matrix; and the exact Werner $P_{\sym}$ PPT threshold for $d = 2, \dots, 16$.
+\end{enumerate}
+
+\subsection{Open problems}
+
+Three concrete quantitative questions remain open:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em,itemsep=2pt]
+\item \emph{Joint $(N, \lambda)$ scaling on $K_N$:} Close the gap between the lower bound $\lambda \max\{N^{-3/2}, \lambda^{1/3}/N\}$ (Theorem~\ref{thm:main}) and the upper bound $\min\{\lambda, 1/N\}$ (Theorem~\ref{thm:sharp}(a)). At fixed $\lambda$, the order $\Theta_\lambda(1/N)$ is already exact, and at fixed $N$, the order $\Theta_N(\lambda)$ is already exact uniformly in $d$; determining whether a joint order $\Theta(\min(\lambda, 1/N))$ holds or whether an intermediate mixed term is necessary remains open.
+\item \emph{Degree exponent and prefactor:} The $\Delta^{-2}$ bound in Section~\ref{sec:cluster} loses a factor of $\Delta$ because the unsliced layer overlap pays $\theta = \sqrt{\eta}$ per letter (attained by Bell projections with $\|P_{12}(P_{23} \otimes P_{14})\| = 1/d = \eta$), whereas the matching-sum proof in Section~\ref{sec:matching-proof} reaches $\Delta^{-3/2}$ and $\lambda^{4/3}/\Delta$ at the cost of a $10^{-32}$ prefactor. Whether a square-function or refined matching estimate achieves $c\lambda/\Delta$ with a usable prefactor (say $10^{-3}$ or better) is open.
+\item \emph{Algorithmic approximation of $\dim \bigcap \ker P_e$:} Truncating the reduced-heap cluster expansion of Theorem~\ref{thm:qll}(b) at $O(\log(|V|/\delta))$ letters yields an explicit local approximation to $\log\tau(G)$ under local slice conditions alone, complementing Mann and Waite~\cite{MannWaite2025}. Developing a full polynomial-time approximation algorithm in this regime (while addressing the $d \ge 10^{14}\Delta^2$ threshold required for uniform nonzero projections, enumeration complexity, and bit precision) is left for future work.
+\end{enumerate}
+
+\subsection{Authorship and scope disclosure}
+
+The author set the mathematical objectives and directed the research. AI systems contributed substantially to proof exploration, cross-checking of estimates, exposition, the deterministic Python verification script, and the Lean~4.37.0 companion library. The proofs of Theorems~\ref{thm:main}, \ref{thm:qll}, and~\ref{thm:sharp} rest on conventional mathematical argument in this manuscript, supported by the exact-rational checks in \texttt{scripts/verify\_quantum\_marginals.py} and the 33 kernel-verified theorems in \texttt{lean/}. The author has not verified every line of every proof in Sections~\ref{sec:ordinary-qll}--\ref{sec:cluster} independently by hand, and the manuscript has not yet undergone external human peer review.
+
+\begin{thebibliography}{99}
+
+\bibitem{Allerstorfer2023}
+R.~Allerstorfer, M.~Christandl, D.~Grinko, I.~Nechita, M.~Ozols, D.~Rochette, and P.~Verduyn Lunel,
+\emph{Monogamy of highly symmetric states},
+Comm.\ Math.\ Phys.\ \textbf{407} (2026), 21; arXiv:2309.16655.
+
+\bibitem{AmbainisKempeSattath2010}
+A.~Ambainis, J.~Kempe, and O.~Sattath,
+\emph{A quantum Lov\'asz local lemma},
+J.\ ACM \textbf{59} (2012), no.~5, Art.~24; arXiv:0911.1696.
+
+\bibitem{CarlenLebowitzLieb2013}
+E.~A.~Carlen, J.~L.~Lebowitz, and E.~H.~Lieb,
+\emph{On an extension problem for density matrices},
+J.\ Math.\ Phys.\ \textbf{54} (2013), 062103; arXiv:1301.4605.
+
+\bibitem{ChenJiYuZeng2015}
+J.~Chen, Z.~Ji, N.~Yu, and B.~Zeng,
+\emph{Detecting consistency of overlapping quantum marginals by separability},
+Phys.\ Rev.\ A \textbf{93} (2016), 032105; arXiv:1509.06591.
+
+\bibitem{GilyenSattath2017}
+A.~Gily\'en and O.~Sattath,
+\emph{On preparing ground states of gapped Hamiltonians: an efficient quantum Lov\'asz local lemma},
+Proc.\ 58th IEEE FOCS (2017), 439--450; arXiv:1611.08571.
+
+\bibitem{Hall2007}
+W.~Hall,
+\emph{Compatibility of subsystem states and convex geometry},
+Phys.\ Rev.\ A \textbf{75} (2007), 032102; arXiv:quant-ph/0610031.
+
+\bibitem{HeLiSunZhang2019}
+K.~He, Q.~Li, X.~Sun, and J.~Zhang,
+\emph{Quantum Lov\'asz local lemma: Shearer's bound is tight},
+Proc.\ 51st Annual ACM SIGACT Symposium on Theory of Computing (STOC 2019), 461--472; arXiv:1804.07055.
+
+\bibitem{HeilmannLieb1972}
+O.~J.~Heilmann and E.~H.~Lieb,
+\emph{Theory of monomer-dimer systems},
+Comm.\ Math.\ Phys.\ \textbf{25} (1972), 190--232.
+
+\bibitem{JohnsonViola2013}
+P.~D.~Johnson and L.~Viola,
+\emph{Compatible quantum correlations: on extension problems for Werner and isotropic states},
+Phys.\ Rev.\ A \textbf{88} (2013), 032323; arXiv:1305.1342.
+
+\bibitem{Kim2020}
+I.~H.~Kim,
+\emph{Entropy scaling law and the quantum marginal problem},
+Phys.\ Rev.\ X \textbf{11} (2021), 021039; arXiv:2010.07424.
+
+\bibitem{Klyachko2006}
+A.~A.~Klyachko,
+\emph{Quantum marginal problem and $N$-representability},
+J.\ Phys.\ Conf.\ Ser.\ \textbf{36} (2006), 72--86; arXiv:quant-ph/0511102.
+
+\bibitem{Krattenthaler2006}
+C.~Krattenthaler,
+\emph{The theory of heaps and the Cartier--Foata monoid},
+Appendix to the electronic reedition of P.~Cartier and D.~Foata, \emph{Probl\`emes combinatoires de commutation et r\'earrangements}, Lecture Notes in Math.\ \textbf{85}, 2006.
+
+\bibitem{LauritzenZwiernik2026}
+S.~Lauritzen and P.~Zwiernik,
+\emph{The Markov marginal problem for density operators},
+arXiv:2605.19453 (2026).
+
+\bibitem{Liu2006}
+Y.-K.~Liu,
+\emph{Consistency of local density matrices is QMA-complete},
+Proc.\ RANDOM 2006, LNCS \textbf{4110}, 438--449; arXiv:quant-ph/0604166.
+
+\bibitem{MannWaite2025}
+R.~L.~Mann and G.~Waite,
+\emph{Approximate counting in local lemma regimes},
+arXiv:2512.10134 (2025).
+
+\bibitem{SattathMorampudiLaumannMoessner2016}
+O.~Sattath, S.~C.~Morampudi, C.~R.~Laumann, and R.~Moessner,
+\emph{When a local Hamiltonian must be frustration-free},
+Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{113} (2016), no.~23, 6433--6437; arXiv:1509.07766.
+
+\bibitem{UzcateguiGoyeneche2022}
+D.~Uzc\'ategui Contreras and D.~Goyeneche,
+\emph{Reconstructing the whole from its parts},
+arXiv:2209.14154 (2022).
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,150 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Volume-Free Quantum Pair-Marginal Compatibility on Bounded-Degree Graphs (Lean 4 Companion)"
+  description: >-
+    Thirty-three kernel-verified public theorems across two module-headed Lean
+    4.37.0 libraries (`QuantumWitnessesAndTransition.lean`, 17 theorems;
+    `PPTThresholdAndKernelBounds.lean`, 16 theorems), with signature and axiom
+    checks for all 33 public theorems in `Audit.lean` (zero sorry, zero admit,
+    zero native_decide, zero unsafe, zero warnings under `lake build --wfail`,
+    independent kernel verification via `leanchecker`, and strictly standard
+    axioms `[propext, Classical.choice, Quot.sound]`).
+    SCOPE HONESTY: No part of Theorem 1.1, Theorem 1.2, or Theorem 2.3 is
+    formalized in Lean. Against the current manuscript, this package formalizes
+    positivity and scores of the uniform two-edge witness W for all d >= 2
+    (Section 6.1), the Gram-vector inequality behind necessity and the marginal
+    equations and positivity behind sufficiency for the separable-ray
+    transition (Theorem 1.3(c), Section 6.4), the scalar algebra of the PPT
+    threshold 1/(d - 1), finite-dimensional spectral-gap inequalities for sums
+    of projections (related to Remark 1.3), and the scalar matching and
+    diagonal-witness thresholds (Theorem 1.3(a)-(b)), together with 20
+    auxiliary theorems (a three-qubit witness and PSD-floor family, a k = d + 1
+    deletion-ray family, earlier contraction parameters, and qubit Brauer spin
+    concavity) retained from an earlier version of this work.
+  authors:
+    - James Kurz
+  responsible_maintainers:
+    - James Kurz
+  license: MIT
+
+classification:
+  arxiv:
+    - quant-ph
+    - math-ph
+  msc2020:
+    - 81P40
+    - 82B10
+    - 15B48
+    - 47A63
+    - 81P45
+
+sources:
+  - title: "Volume-Free Quantum Pair-Marginal Compatibility on Bounded-Degree Graphs"
+    authors:
+      - James Kurz
+    id: "quantum-pair-marginal-compatibility-preprint"
+    type: paper
+    location: "Preprint by James Kurz (ORCID 0009-0005-1784-7675, independent researcher); companion Lean 4.37.0 formalization in lean/"
+    relationship: partial_formalization
+    author_endorsement: participated
+    note: >-
+      Preprint by James Kurz (ORCID 0009-0005-1784-7675, independent researcher).
+      This Lean 4.37.0 companion library verifies 33 public theorems across
+      `QuantumWitnessesAndTransition.lean` (17 theorems) and
+      `PPTThresholdAndKernelBounds.lean` (16 theorems), with signature and axiom
+      checks for all 33 public theorems in `Audit.lean`. Theorems 1.1, 1.2, and
+      2.3, infinite-volume compactness, the coherent rank-one bound, the Vizing,
+      triple, and Haar constructions, the matrix reduction from global states to
+      Gram vectors, and the complete-positivity and Werner-state PPT arguments
+      are proved on paper outside this Lean package.
+
+formalization:
+  prover: lean4
+  prover_version: "4.37.0"
+  repository: "quantum-pair-marginal-compatibility/lean"
+  build_command: "lake build --wfail"
+  checker_command: "lake env leanchecker -v QuantumWitnessesAndTransition PPTThresholdAndKernelBounds Audit"
+  audit_command: "lake env lean Audit.lean"
+  axioms_permitted:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  scope_honesty:
+    formalized: >-
+      Positivity and negative scores of the uniform two-edge witness W for all
+      d >= 2 (Section 6.1); universal zero-sum coordinate Cauchy-Schwarz
+      inequality; normed-space Gram inequality behind necessity and complete
+      marginal equations and positivity behind sufficiency for the separable-ray
+      transition b <= 4d(d - 1)a for all d >= 3 (Theorem 1.3(c), Section 6.4);
+      scalar real-number algebra of the threshold 1/(d - 1); finite-dimensional
+      self-adjoint spectral-gap and projection-sum quadratic inequalities
+      (related to Remark 1.3); scalar matching and diagonal Z-witness threshold
+      algebra (Theorem 1.3(a)-(b)); plus 20 auxiliary theorems from an earlier
+      version of this work (three-qubit witness and PSD-floor family, k = d + 1
+      deletion ray, earlier contraction parameters, and qubit Brauer spin
+      concavity).
+    paper_only: >-
+      Theorem 1.1 (both branches), including infinite-volume compactness;
+      Theorem 1.2 (a) and (b); Theorem 2.3 (matching-heap inversion) and all of
+      Sections 3, 4, and 5; Theorem 1.3(a) coherent rank-one bound; Theorem
+      1.3(b) Vizing, triple, and Haar constructions and r_mix(3, 2) = 1/5 as a
+      statement about states; and Theorem 1.3(c) reduction from global states to
+      Gram vectors and matrix partial-transpose / complete-positivity arguments.
+
+results:
+  - name: "Uniform Two-Edge Obstruction Witness for All d >= 2 (Section 6.1)"
+    lean_names:
+      - QuantumPairMarginals.WitnessesAndTransition.centered_coord_norm_sq_le
+      - QuantumPairMarginals.WitnessesAndTransition.uniform_witness_block_psd
+      - QuantumPairMarginals.WitnessesAndTransition.uniform_witness_full_3qudit_psd
+      - QuantumPairMarginals.WitnessesAndTransition.uniform_witness_excess_and_score
+    status: proved
+  - name: "Separable-Ray Transition Algebra b <= 4d(d - 1)a for d >= 3 (Theorem 1.3(c), Section 6.4)"
+    lean_names:
+      - QuantumPairMarginals.WitnessesAndTransition.transition_necessity_from_gram
+      - QuantumPairMarginals.WitnessesAndTransition.transition_sufficiency_psd_and_marginals
+      - QuantumPairMarginals.WitnessesAndTransition.transition_exact_ray_evals
+    status: proved
+  - name: "Scalar PPT Threshold Algebra (Theorem 1.3(c), Section 6.4)"
+    lean_names:
+      - QuantumPairMarginals.PPTAndKernel.ppt_threshold_iff
+    status: proved
+  - name: "Finite-Dimensional Spectral-Gap and Projection-Sum Inequalities (related to Remark 1.3)"
+    lean_names:
+      - QuantumPairMarginals.PPTAndKernel.spectral_gap_eigenvalue
+      - QuantumPairMarginals.PPTAndKernel.operator_spectral_gap_domination
+      - QuantumPairMarginals.PPTAndKernel.projection_sum_quadratic_gap
+    status: proved
+  - name: "Scalar Matching and Diagonal Z-Witness Thresholds (Theorem 1.3(a)-(b))"
+    lean_names:
+      - QuantumPairMarginals.PPTAndKernel.elementary_companion_positivity_iff
+      - QuantumPairMarginals.PPTAndKernel.uniform_Z_upper_bound_iff
+    status: proved
+  - name: "Auxiliary Three-Qubit Witness and PSD-Floor Identities (not used in this paper)"
+    lean_names:
+      - QuantumPairMarginals.WitnessesAndTransition.capSlack_identity
+      - QuantumPairMarginals.WitnessesAndTransition.qubit_cap_and_positivity_bounds
+      - QuantumPairMarginals.WitnessesAndTransition.qubit_proj_cap_quadForm
+      - QuantumPairMarginals.WitnessesAndTransition.qubit_block0_psd_and_cap_quadForm
+      - QuantumPairMarginals.WitnessesAndTransition.qubit_witness_block11_psd_quadForm
+      - QuantumPairMarginals.WitnessesAndTransition.qubit_full_3qubit_witness_psd
+      - QuantumPairMarginals.WitnessesAndTransition.qubit_witness_expectation_and_depol
+      - QuantumPairMarginals.WitnessesAndTransition.qubit_psd_floor_upper
+      - QuantumPairMarginals.WitnessesAndTransition.qubit_psd_floor_attained
+      - QuantumPairMarginals.WitnessesAndTransition.qubit_psd_floor_exact_evals
+    status: proved
+  - name: "Auxiliary Deletion-Ray, Parameter, and Spin Inequalities (from an earlier version)"
+    lean_names:
+      - QuantumPairMarginals.PPTAndKernel.npt_exact_min_eigenvalue_at_d_plus_one
+      - QuantumPairMarginals.PPTAndKernel.npt_tuned_ray_exact_threshold
+      - QuantumPairMarginals.PPTAndKernel.npt_exact_evals
+      - QuantumPairMarginals.PPTAndKernel.param_incident_overlap_le_half
+      - QuantumPairMarginals.PPTAndKernel.param_rounding_and_realization_bounds
+      - QuantumPairMarginals.PPTAndKernel.param_marginal_inversion_contraction
+      - QuantumPairMarginals.PPTAndKernel.param_final_correction_lt_one
+      - QuantumPairMarginals.PPTAndKernel.inclusion_exclusion_identities
+      - QuantumPairMarginals.PPTAndKernel.projection_sum_kernel_domination
+      - QuantumPairMarginals.PPTAndKernel.qubit_brauer_spin_concavity_and_threshold
+    status: proved

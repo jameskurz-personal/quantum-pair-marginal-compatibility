@@ -1,0 +1,54 @@
+# Runs the same verification pipeline that a reader runs locally.
+#
+#   python  Zero-dependency deterministic Python 3.12 verifier and YAML check
+#   latex   Clean Tectonic build of paper/paper.tex (zero warnings, zero overfulls)
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Deterministic Python verifier and metadata checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic verifier and YAML validation
+        shell: bash
+        run: ./verify_all.sh --python-only
+
+  latex:
+    name: LaTeX manuscript build (Tectonic)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tectonic
+        uses: wtfjoke/setup-tectonic@v3
+      - name: Compile paper/paper.tex in temporary directory (0 warnings)
+        shell: bash
+        run: |
+          set -euo pipefail
+          TMP="$(mktemp -d)"
+          cp paper/paper.tex "$TMP/paper.tex"
+          cd "$TMP"
+          tectonic -X compile paper.tex --keep-logs
+          test -s paper.pdf
+          if grep -iE "warning|overfull|underfull|undefined|error" paper.log | grep -v "infwarerr"; then
+            echo "LaTeX warnings or bad boxes detected" >&2
+            exit 1
+          fi

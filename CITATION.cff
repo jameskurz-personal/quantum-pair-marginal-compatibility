@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+type: software
+message: "Please cite the manuscript and the accompanying verification suite if you use this work."
+title: "Volume-Free Quantum Pair-Marginal Compatibility on Bounded-Degree Graphs"
+version: "1.0.0"
+date-released: "2026-12-30"
+repository-code: "https://github.com/jameskurz-personal/quantum-pair-marginal-compatibility"
+license: "MIT"
+authors:
+  - family-names: Kurz
+    given-names: James
+    affiliation: Independent Researcher
+    email: james.kurz@gmail.com
+    orcid: "https://orcid.org/0009-0005-1784-7675"
+abstract: >-
+  Establishes volume-free and dimension-free sufficient conditions for the
+  one-sided quantum pair-marginal compatibility problem on finite and countably
+  infinite bounded-degree graphs, proves a finite-volume quantum local lemma for
+  relative marginals and an absolutely convergent reduced-heap cluster expansion
+  for the joint-kernel projection, and derives sharp upper bounds, practical
+  small-dimension bounds, the exact three-qubit uniform radius 1/5, a
+  degree-independent Haar star bound, an exact separable-ray transition for
+  d >= 3, and the exact PPT threshold 1/(d - 1) for every integer d >= 2.
+  Includes a zero-dependency deterministic Python 3 verifier and a
+  kernel-verified Lean 4.37.0 companion library (33 public theorems).
+keywords:
+  - quantum-marginal-problem
+  - quantum-local-lemma
+  - cluster-expansion
+  - bounded-degree-graphs
+  - non-commutative-heaps
+  - positive-partial-transpose
+  - mathematical-physics
+  - lean4
+preferred-citation:
+  type: article
+  title: "Volume-Free Quantum Pair-Marginal Compatibility on Bounded-Degree Graphs"
+  version: "1.0.0"
+  authors:
+    - family-names: Kurz
+      given-names: James
+      affiliation: Independent Researcher
+      email: james.kurz@gmail.com
+      orcid: "https://orcid.org/0009-0005-1784-7675"
+  year: 2026
